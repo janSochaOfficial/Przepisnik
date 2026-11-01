@@ -110,7 +110,7 @@ test.describe('the fridge', () => {
 		await add.getByLabel('Produkt').fill('mleko');
 		await page.getByRole('option', { name: /mleko/ }).click();
 		await add.getByLabel('Opakowanie').fill('1000');
-		for (const [bad, message] of [
+		for (const [bad, message] of <[string, string][]>[
 			['0', 'Najmniejsza wartość to 1.'],
 			['51', 'Największa wartość to 50.'],
 			['1,5', 'Podaj liczbę całkowitą od 1 do 50.']
