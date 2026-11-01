@@ -448,7 +448,7 @@ type DeductionRequest = {
 };
 type DeductionResult = {
   id: Uuid; undone: boolean; createdAt: DateTime;
-  cookCounted: boolean;                           // false without a recipeId, inside the 12-hour rule (D-43; the deduction still happens), and on an undo
+  cookCounted: boolean;                           // false without a recipeId, for an archived recipe (D-56), inside the 12-hour rule (D-43; the deduction still happens), and on an undo
   lines: {
     productId: Uuid; requested: number; deducted: number; shortfall: number;
     items: { itemId: Uuid; previousPercent: number; newPercent: number; removed: boolean }[];

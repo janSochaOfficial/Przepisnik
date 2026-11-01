@@ -122,11 +122,15 @@ public sealed class FridgeService(IAppDbContext db, ICurrentUser currentUser, Fr
         await access.RequireOwnerAsync(fridgeId, ct);
         var fridge = await db.Fridges.SingleAsync(f => f.Id == fridgeId, ct);
         var affected = await db.Users.Where(u => u.DefaultFridgeId == fridgeId).Select(u => u.Id).ToListAsync(ct);
+
+        // One transaction: a failure must not leave a reset default on a fridge that still exists (audit B8).
+        using var scope = Scopes.ReadCommitted();
         await ResetDefaultFridgeAsync(affected, fridgeId, ct);
 
         // Members, invites, items, deductions and shopping-list rows go with it (ON DELETE CASCADE).
         db.Fridges.Remove(fridge);
         await db.SaveChangesAsync(ct);
+        scope.Complete();
     }
 
     /// <inheritdoc />
@@ -254,9 +258,12 @@ public sealed class FridgeService(IAppDbContext db, ICurrentUser currentUser, Fr
             return;
         }
 
+        // One transaction: the member and their default fridge change together (audit B8).
+        using var scope = Scopes.ReadCommitted();
         db.FridgeMembers.Remove(member);
         await db.SaveChangesAsync(ct);
         await ResetDefaultFridgeAsync([userId], fridgeId, ct);
+        scope.Complete();
     }
 
     private IQueryable<FridgeSummaryModel> Summaries(Guid me, Guid? fridgeId = null)

@@ -1,4 +1,3 @@
-using System.Transactions;
 using Microsoft.EntityFrameworkCore;
 using RecipesList.Core.Common;
 using RecipesList.Core.Quantities;
@@ -7,7 +6,7 @@ using RecipesList.Core.Visibility;
 
 namespace RecipesList.Core.Fridges;
 
-/// <summary>A recorded deduction and whether it also counted as a cook (false without a recipe, or inside the 12 hours, D-43).</summary>
+/// <summary>A recorded deduction and whether it also counted as a cook (false without a recipe, on an archived recipe (D-56), or inside the 12 hours, D-43).</summary>
 public sealed record DeductionOutcome(Deduction Deduction, bool CookCounted);
 
 /// <summary>Deducting a cooked recipe from a fridge, and undoing it (API.md §7, PROJECT §9, D-10).</summary>
@@ -46,10 +45,14 @@ public sealed class DeductionService(
         Validate(input);
 
         // Existence checks only: the recipe and variant rows are never loaded or saved here (D-28).
-        if (input.RecipeId is { } recipeId
-            && !await visibility.VisibleRecipes(me).AnyAsync(r => r.Id == recipeId, ct))
+        var archived = false;
+        if (input.RecipeId is { } recipeId)
         {
-            throw new NotFoundException(ErrorCodes.RecipeNotFound);
+            archived = await visibility.VisibleRecipes(me)
+                .Where(r => r.Id == recipeId)
+                .Select(r => (bool?)r.IsArchived)
+                .SingleOrDefaultAsync(ct)
+                ?? throw new NotFoundException(ErrorCodes.RecipeNotFound);
         }
 
         if (input.VariantId is { } variantId
@@ -97,13 +100,14 @@ public sealed class DeductionService(
         }
 
         // Two saves in one local transaction: the deduction records the items' xmin, which exists only after the first.
-        // The cook count joins it, so it runs at the cook's isolation level.
-        using var scope = new TransactionScope(TransactionScopeOption.Required, ICookService.ScopeOptions, TransactionScopeAsyncFlowOption.Enabled);
+        // The cook count joins it.
+        using var scope = Scopes.ReadCommitted();
         await db.SaveChangesAsync(ct);
 
-        // One atomic statement decides whether the cook counts (12-hour rule), in the same transaction; the recipe's and
+        // An archived recipe is read-only, so it never counts (D-56). One atomic statement decides whether the cook counts
+        // (12-hour rule), in the same transaction; the recipe's and
         // variant's xmin is untouched.
-        var cookCounted = input.RecipeId is { } cookedRecipe && (await cooks.TryCountAsync(me, cookedRecipe, input.VariantId, ct)).Counted;
+        var cookCounted = !archived && input.RecipeId is { } cookedRecipe && (await cooks.TryCountAsync(me, cookedRecipe, input.VariantId, ct)).Counted;
 
         var deduction = new Deduction
         {

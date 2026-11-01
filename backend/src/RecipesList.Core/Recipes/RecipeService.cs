@@ -1,4 +1,3 @@
-using System.Transactions;
 using Microsoft.EntityFrameworkCore;
 using RecipesList.Core.Catalog;
 using RecipesList.Core.Common;
@@ -122,7 +121,7 @@ public sealed class RecipeService(
 
             // Two saves in one local transaction (same connection): the variants must be gone from the database
             // before SelectionMemory looks at what is left of the remembered picks.
-            using var scope = new TransactionScope(TransactionScopeOption.Required, TransactionScopeAsyncFlowOption.Enabled);
+            using var scope = Scopes.ReadCommitted();
             await DeleteVariantsAsync(recipe, ct);
             await db.SaveChangesAsync(ct);
             await ApplyAsync(recipe, input, ct);

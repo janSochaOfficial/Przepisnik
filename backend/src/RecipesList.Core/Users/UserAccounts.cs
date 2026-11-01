@@ -1,4 +1,3 @@
-using System.Transactions;
 using Microsoft.EntityFrameworkCore;
 using RecipesList.Core.Common;
 using RecipesList.Core.Fridges;
@@ -47,7 +46,7 @@ public sealed class UserAccounts(IAppDbContext db, IFridgeService fridges, TimeP
 
         // A concurrent first login of the same subject won the unique index: sign in as that user instead.
         var existing = await db.Users.SingleOrDefaultAsync(u => u.GoogleSubject == login.Subject, ct)
-            ?? throw new InvalidOperationException("The user vanished after a unique-index clash on first login.");
+            ?? throw new InvalidOperationException("A unique index rejected the new user, but no user has this Google subject (a clash on another column).");
         await RefreshAsync(existing, login, ct);
         return existing;
     }
@@ -67,14 +66,16 @@ public sealed class UserAccounts(IAppDbContext db, IFridgeService fridges, TimeP
             CreatedAt = clock.GetUtcNow(),
         };
 
-        using var scope = new TransactionScope(TransactionScopeOption.Required, TransactionScopeAsyncFlowOption.Enabled);
+        using var scope = Scopes.ReadCommitted();
         db.Users.Add(user);
         try
         {
             await db.SaveChangesAsync(ct);
         }
-        catch (DbUpdateException)
+        catch (DbUpdateException e) when (Scopes.IsUniqueViolation(e))
         {
+            // Only a unique violation means another login won. Any other failure (serialization, deadlock, connection)
+            // is a real error and propagates; the scope rolls back.
             db.Users.Entry(user).State = EntityState.Detached;
             return null;
         }
