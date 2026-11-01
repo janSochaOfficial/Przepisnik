@@ -150,6 +150,11 @@ public sealed partial class SafeWebPageFetcher : IWebPageFetcher, IDisposable
         {
             return null;
         }
+        catch (NotSupportedException)
+        {
+            // UTF-7 is named but disabled.
+            return null;
+        }
     }
 
     [GeneratedRegex(@"<meta[^>]{0,200}charset=[""']?([\w-]{1,40})", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
@@ -188,6 +193,11 @@ public sealed partial class SafeWebPageFetcher : IWebPageFetcher, IDisposable
         }
         catch (IOException)
         {
+            throw Failed();
+        }
+        catch (InvalidDataException)
+        {
+            // A compressed body that doesn't decompress.
             throw Failed();
         }
         catch (InvalidOperationException)

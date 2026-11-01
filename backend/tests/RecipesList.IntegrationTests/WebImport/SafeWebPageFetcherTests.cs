@@ -228,6 +228,32 @@ public sealed class SafeWebPageFetcherTests
         (await fetcher.FetchPageAsync(server.Url, Ct)).Html.ShouldEndWith("ł");
     }
 
+    [Theory]
+    [InlineData("utf-7")] // known to .NET, refused with NotSupportedException
+    [InlineData("no-such-charset")]
+    public async Task A_charset_that_cannot_be_used_falls_back_to_utf8(string charset)
+    {
+        using var server = new LocalServer(AllowedLoopback);
+        server.Respond = _ => LocalServer.Raw(
+            Encoding.ASCII.GetBytes($"HTTP/1.1 200 OK\r\nContent-Type: text/html; charset={charset}\r\nConnection: close\r\n\r\n"),
+            Encoding.UTF8.GetBytes("łyżka"));
+        using var fetcher = Fetcher(server);
+
+        (await fetcher.FetchPageAsync(server.Url, Ct)).Html.ShouldBe("łyżka");
+    }
+
+    [Fact]
+    public async Task A_broken_compressed_body_fails_with_the_code_only()
+    {
+        using var server = new LocalServer(AllowedLoopback);
+        server.Respond = _ => LocalServer.Raw(
+            Encoding.ASCII.GetBytes("HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Encoding: gzip\r\nConnection: close\r\n\r\n"),
+            Encoding.ASCII.GetBytes("this is not gzip at all, not even close"));
+        using var fetcher = Fetcher(server);
+
+        await ShouldFailWith(() => fetcher.FetchPageAsync(server.Url, Ct), ErrorCodes.ImportUrlFetchFailed);
+    }
+
     [Fact]
     public async Task Fetches_an_image_through_the_same_checks()
     {
