@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { MAX_AMOUNT } from '$lib/domain/limits';
 	import { untrack } from 'svelte';
 	import {
 		Button,
@@ -167,7 +168,7 @@
 		<div class="flex flex-col gap-2">
 			<p class="font-semibold">{labels.equals(name.trim())}</p>
 			<div class="grid grid-cols-[1fr_1fr] gap-3">
-				<NumberField label={labels.value} bind:value min={0} error={valueError} />
+				<NumberField label={labels.value} bind:value min={0} max={MAX_AMOUNT} error={valueError} />
 				<Select label={labels.unit} items={unitItems} bind:value={equalsUnit} />
 			</div>
 		</div>

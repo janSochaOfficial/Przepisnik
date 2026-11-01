@@ -444,7 +444,9 @@ export function mapServerErrors(
 			const row = maps[section][Number(match[2])];
 			if (row === undefined) continue;
 			const rest = match[3] ?? '';
-			target = section === 'ingredients' ? `${section}[${row}]${rest}` : `${section}[${row}]`;
+			// `…quantity.value` (too_large) is shown on the quantity field.
+			const field = rest.replace(/\.quantity\.value$/, '.quantity');
+			target = section === 'ingredients' ? `${section}[${row}]${field}` : `${section}[${row}]`;
 		}
 		if (mode === 'variant' && (path === 'title' || path === 'description')) continue;
 		out[target] ??= messageFor(code);

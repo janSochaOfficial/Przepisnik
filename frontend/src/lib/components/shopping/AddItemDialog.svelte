@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { MAX_AMOUNT } from '$lib/domain/limits';
 	import { ApiError } from '$lib/api/client';
 	import ProductPicker from '$lib/components/catalog/ProductPicker.svelte';
 	import {
@@ -85,7 +86,13 @@
 			/>
 			{#if product}
 				<div class="grid grid-cols-2 gap-3">
-					<NumberField label={labels.amountLabel} bind:value={amount} min={0} optional />
+					<NumberField
+						label={labels.amountLabel}
+						bind:value={amount}
+						min={0}
+						max={MAX_AMOUNT}
+						optional
+					/>
 					<UnitSelect
 						label={labels.unitLabel}
 						{product}
@@ -96,7 +103,14 @@
 					/>
 				</div>
 			{:else}
-				<NumberField label={labels.amountLabel} bind:value={amount} min={0} optional disabled />
+				<NumberField
+					label={labels.amountLabel}
+					bind:value={amount}
+					min={0}
+					max={MAX_AMOUNT}
+					optional
+					disabled
+				/>
 			{/if}
 		{:else}
 			<TextField

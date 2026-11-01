@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { MAX_AMOUNT } from '$lib/domain/limits';
 	import Minus from '@lucide/svelte/icons/minus';
 	import Plus from '@lucide/svelte/icons/plus';
 	import { untrack } from 'svelte';
@@ -182,6 +183,7 @@
 			label={labels.packageLabel}
 			bind:value={packageAmount}
 			min={0}
+			max={MAX_AMOUNT}
 			suffix={unit}
 			error={packageError}
 		/>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { MAX_AMOUNT } from '$lib/domain/limits';
 	import { NumberField, Select, Switch, TextField } from '$lib/components/ui';
 	import ProductPicker from '$lib/components/catalog/ProductPicker.svelte';
 	import UnitSelect from '$lib/components/units/UnitSelect.svelte';
@@ -60,6 +61,7 @@
 				label={labels.quantity}
 				bind:value={ingredient.value}
 				min={0}
+				max={MAX_AMOUNT}
 				error={errors.quantity ?? null}
 			/>
 			<UnitSelect

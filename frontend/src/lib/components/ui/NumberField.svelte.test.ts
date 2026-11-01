@@ -2,6 +2,7 @@ import './testing';
 import { render, screen } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { MAX_AMOUNT } from '$lib/domain/limits';
 import NumberField from './NumberField.svelte';
 
 function setup(props: Partial<{ value: number | null; min: number; max: number }> = {}) {
@@ -65,5 +66,17 @@ describe('NumberField', () => {
 		await rerender({ value: 3.75 });
 
 		expect(input).toHaveValue('3,75');
+	});
+
+	it('takes the amount limit itself but not one more', async () => {
+		const { input, onValueChange, user } = setup({ max: MAX_AMOUNT });
+
+		await user.type(input, '1000000');
+		expect(onValueChange).toHaveBeenLastCalledWith(1_000_000);
+		expect(input).not.toHaveAttribute('aria-invalid');
+
+		await user.type(input, '1');
+		expect(onValueChange).toHaveBeenLastCalledWith(null);
+		expect(input).toHaveAttribute('aria-invalid', 'true');
 	});
 });

@@ -224,7 +224,7 @@ export const importFormat = {
 			id: 'object-quantity',
 			heading: 'Ilość i jednostka (quantity)',
 			rows: [
-				field('value', 'Wartość ilości.', 'tak', 'liczba większa od zera'),
+				field('value', 'Wartość ilości.', 'tak', 'liczba większa od zera, najwyżej 1 000 000'),
 				field('unit', 'Jednostka, lista poniżej.', 'tak', 'jedna z wartości w tabeli jednostek'),
 				field(
 					'size',
@@ -391,7 +391,7 @@ export const importFormat = {
 					'amount',
 					'Ile bazowej jednostki (g, ml lub sztuk) ma jedna własna jednostka.',
 					'tak',
-					'liczba większa od zera'
+					'liczba większa od zera, najwyżej 10^15'
 				)
 			]
 		},

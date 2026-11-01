@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { MAX_AMOUNT } from '$lib/domain/limits';
 	import { untrack } from 'svelte';
 	import { ApiError } from '$lib/api/client';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
@@ -98,7 +99,7 @@
 		<ErrorMessage {error} />
 		{#if item.product}
 			<div class="grid grid-cols-2 gap-3">
-				<NumberField label={labels.amountLabel} bind:value min={0} />
+				<NumberField label={labels.amountLabel} bind:value min={0} max={MAX_AMOUNT} />
 				<UnitSelect
 					label={labels.unitLabel}
 					product={item.product}
