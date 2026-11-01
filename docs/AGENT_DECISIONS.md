@@ -236,6 +236,7 @@ The spec was silent on these points, so each agent picked a behaviour and the co
 - Added `C1_CookCounts` (`base_count` with the data fix, table `user_recipe_cooks`) and switched both cook transactions to read committed, after C1's concurrency test failed on every run on main (the agent's run had passed).
 - After R2 the coordinator added `servings` / `servingsOverride` to the I2 help page (I2 owned it and had already merged).
 - Added `A1_AdminGranted` (`users.admin_granted`) and `W1_WebImport` (`recipes.source_url`, `recipes.import_locked`) (v1.4).
+- Recovered `main` after the machine crashed during X1's merge on 2026-11-01 (24 empty git objects and the merge's empty files set aside, reset to the last good commit, merged again; `git fsck` clean; backup in `/media/jan/shared/jan/.cache/recipies-list-crash-2026-11-01/`). The crash's cause is unknown.
 - B8's migration id was set to sort after B5's, because the system clock had been about 1.7 h fast.
 
 ---
