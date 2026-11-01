@@ -82,5 +82,14 @@ public interface IAppDbContext
 
     DbSet<UserRecipeCook> UserRecipeCooks { get; }
 
+    /// <summary>
+    /// Recipe steps with an image block of this photo: a parameterized jsonb containment query that composes with LINQ
+    /// and that a GIN index on <c>blocks</c> can serve. Compose it through <c>VisibilityRules</c>.
+    /// </summary>
+    IQueryable<RecipeStep> RecipeStepsUsingImage(Guid imageId);
+
+    /// <summary>The same for variants whose step ops carry an image block of this photo (<c>step_ops</c>).</summary>
+    IQueryable<Variant> VariantsUsingImage(Guid imageId);
+
     Task<int> SaveChangesAsync(CancellationToken ct);
 }

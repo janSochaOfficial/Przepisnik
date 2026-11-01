@@ -148,13 +148,14 @@ type AdminUnit = CustomUnitRef & {
 | Method | Path | Body | Response | Errors |
 |---|---|---|---|---|
 | POST | `/images` | `multipart/form-data` field `file` | `201 ImageInfo` | 400 `image.invalid_type`, 413 `image.too_large` |
-| GET | `/images/{id}` | `?size=full\|thumb` (default `full`) | `200 image/webp` | 400 (`validation.failed`, invalid `size`), 404 |
+| GET | `/images/{id}` | `?size=full\|thumb` (default `full`) | `200 image/webp` with `Cache-Control: private, max-age=86400` | 400 (`validation.failed`, invalid `size`), 404 `image.not_found` (also when the caller may not read it) |
 
 ```ts
 type ImageInfo = { id: Uuid; url: string; thumbnailUrl: string; width: number; height: number };
 // url = "/api/v1/images/{id}", thumbnailUrl = "/api/v1/images/{id}?size=thumb"
 ```
-An image can only be referenced in recipes and variants by the user who uploaded it, or when it is already referenced by the recipe being edited or its base (400 `image.not_owned`).
+A photo is readable by its uploader, or by anyone who can see a recipe or variant that uses it as a cover or in a step (PROJECT D-52). Otherwise the answer is the same 404 as for an id that doesn't exist.
+A recipe or variant can only reference photos its author can read. Anything else, an unknown id included, is 400 `image.not_owned`, with the offending paths in `errors`.
 
 ## 4. Recipes
 

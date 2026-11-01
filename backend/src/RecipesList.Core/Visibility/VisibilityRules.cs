@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using RecipesList.Core.Common;
 using RecipesList.Core.Recipes;
 using RecipesList.Core.Variants;
@@ -48,5 +49,50 @@ public sealed class VisibilityRules(IAppDbContext db)
                     || (v.Visibility == VisibilityLevel.Fridges
                         && members.Any(mine => mine.UserId == userId
                             && members.Any(theirs => theirs.FridgeId == mine.FridgeId && theirs.UserId == v.AuthorId))))));
+    }
+
+    /// <summary>
+    /// Whether the user may read a photo (D-52): they uploaded it, or a recipe or variant they can see uses it as a
+    /// cover or in a step. These are the references <c>OrphanImageCleaner</c> knows about; a new kind belongs in both.
+    /// One SQL query; the owner and cover checks come first, so they spare the jsonb lookups.
+    /// </summary>
+    public Task<bool> CanReadImageAsync(Guid userId, Guid imageId, CancellationToken ct)
+    {
+        var recipes = VisibleRecipes(userId);
+        var variants = VisibleVariants(userId);
+        var stepsUsing = db.RecipeStepsUsingImage(imageId);
+        var variantsUsing = db.VariantsUsingImage(imageId);
+
+        return db.Images.AnyAsync(
+            i => i.Id == imageId
+                && (i.OwnerId == userId
+                    || recipes.Any(r => r.CoverImageId == imageId)
+                    || stepsUsing.Any(s => recipes.Any(r => r.Id == s.RecipeId))
+                    || variantsUsing.Any(u => variants.Any(v => v.Id == u.Id))),
+            ct);
+    }
+
+    /// <summary>
+    /// The subset of <paramref name="imageIds"/> the user may read: what a recipe or variant write may reference (D-52).
+    /// Unknown ids are simply not in the result. One query for the batch, plus one per photo of somebody else.
+    /// </summary>
+    public async Task<HashSet<Guid>> ReadableImageIdsAsync(Guid userId, IReadOnlyCollection<Guid> imageIds, CancellationToken ct)
+    {
+        var readable = new HashSet<Guid>();
+        if (imageIds.Count == 0)
+        {
+            return readable;
+        }
+
+        var existing = await db.Images.Where(i => imageIds.Contains(i.Id)).Select(i => new { i.Id, i.OwnerId }).ToListAsync(ct);
+        foreach (var image in existing)
+        {
+            if (image.OwnerId == userId || await CanReadImageAsync(userId, image.Id, ct))
+            {
+                readable.Add(image.Id);
+            }
+        }
+
+        return readable;
     }
 }

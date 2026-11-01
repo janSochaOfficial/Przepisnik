@@ -5,6 +5,16 @@ namespace RecipesList.IntegrationTests.Images;
 /// <summary>Small generated images for the image tests (no binary fixtures in the repository).</summary>
 internal static class ImageFixtures
 {
+    /// <summary>The header D-52 asks for: <c>private, max-age=86400</c>, with no <c>public</c> and no <c>immutable</c>.</summary>
+    public static void AssertPrivateDayCache(HttpResponseMessage response)
+    {
+        var cache = response.Headers.CacheControl.ShouldNotBeNull();
+        cache.Private.ShouldBeTrue();
+        cache.Public.ShouldBeFalse();
+        cache.MaxAge.ShouldBe(TimeSpan.FromDays(1));
+        cache.Extensions.ShouldNotContain(e => e.Name == "immutable");
+    }
+
     public static byte[] Png(int width, int height) => Encode(width, height, SKEncodedImageFormat.Png);
 
     public static byte[] Jpeg(int width, int height) => Encode(width, height, SKEncodedImageFormat.Jpeg);

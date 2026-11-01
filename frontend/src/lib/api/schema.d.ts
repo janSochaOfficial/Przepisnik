@@ -2919,7 +2919,7 @@ export interface operations {
 		};
 		requestBody?: never;
 		responses: {
-			/** @description The WebP image, served with `Cache-Control public, max-age=31536000, immutable`. */
+			/** @description The WebP image, served with `Cache-Control private, max-age=86400`. Readable by the uploader and by anyone who can see a recipe or variant that uses it; otherwise 404 `image.not_found`, the same as an unknown id (PROJECT D-52). */
 			200: {
 				headers: {
 					[name: string]: unknown;

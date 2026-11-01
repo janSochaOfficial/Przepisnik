@@ -4,6 +4,7 @@ using RecipesList.Api.Hosting;
 using RecipesList.Api.Middleware;
 using RecipesList.Core.Common;
 using RecipesList.Core.Images;
+using RecipesList.Core.Visibility;
 using RecipesList.Infrastructure.Storage;
 
 namespace RecipesList.Api.Features.Images;
@@ -121,7 +122,14 @@ internal static class ImagesFeature
         return TypedResults.Created(info.Url, info);
     }
 
-    private static FileStreamHttpResult GetAsync(Guid id, HttpContext http, IImageStorage storage, string? size)
+    private static async Task<FileStreamHttpResult> GetAsync(
+        Guid id,
+        HttpContext http,
+        ICurrentUser currentUser,
+        VisibilityRules visibility,
+        IImageStorage storage,
+        string? size,
+        CancellationToken ct)
     {
         var rendition = size switch
         {
@@ -131,11 +139,18 @@ internal static class ImagesFeature
                 ErrorCodes.ValidationFailed,
                 new Dictionary<string, string[]> { ["size"] = ["invalid"] }),
         };
+
+        // A photo the caller may not read answers exactly like one that doesn't exist (D-52).
+        if (!await visibility.CanReadImageAsync(currentUser.Id, id, ct))
+        {
+            throw new NotFoundException(ErrorCodes.ImageNotFound);
+        }
+
         var stream = storage.Open(id, rendition)
             ?? throw new NotFoundException(ErrorCodes.ImageNotFound);
 
-        // Image ids are never reused and the content never changes.
-        http.Response.Headers.CacheControl = "public, max-age=31536000, immutable";
+        // Access can end, so browsers keep a photo for a day and shared caches not at all (D-52).
+        http.Response.Headers.CacheControl = "private, max-age=86400";
         return TypedResults.Stream(stream, ImageInfoDto.ContentType);
     }
 

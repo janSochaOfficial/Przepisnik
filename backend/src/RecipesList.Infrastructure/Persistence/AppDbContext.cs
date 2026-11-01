@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using RecipesList.Core.Catalog;
 using RecipesList.Core.Common;
@@ -38,6 +39,20 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<RecipeStep> RecipeSteps => Set<RecipeStep>();
 
     public DbSet<Variant> Variants => Set<Variant>();
+
+    // Containment rather than jsonb_path_exists: "@>" is what a GIN index serves. The shapes are the ones
+    // OrphanImageCleaner walks: recipe step blocks [{type, imageId}], variant step ops [{op, section, blocks: [...]}].
+    public IQueryable<RecipeStep> RecipeStepsUsingImage(Guid imageId)
+    {
+        var contains = JsonSerializer.Serialize(new[] { new { imageId } }, Jsonb.Options);
+        return RecipeSteps.FromSql($"SELECT * FROM recipe_steps WHERE blocks @> {contains}::jsonb");
+    }
+
+    public IQueryable<Variant> VariantsUsingImage(Guid imageId)
+    {
+        var contains = JsonSerializer.Serialize(new[] { new { blocks = new[] { new { imageId } } } }, Jsonb.Options);
+        return Variants.FromSql($"SELECT * FROM variants WHERE step_ops @> {contains}::jsonb");
+    }
 
     public async Task<bool> TryClaimCookAsync(Guid userId, Guid recipeId, DateTimeOffset now, DateTimeOffset notAfter, CancellationToken ct)
     {

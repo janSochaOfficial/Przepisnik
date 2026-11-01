@@ -472,9 +472,9 @@ public sealed class VariantService(
 
         if (errors.Count > 0)
         {
-            if (errors.Values.Any(v => v.Contains(ErrorCodes.ImageNotOwned) || v.Contains(ErrorCodes.ImageNotFound)) && code == ErrorCodes.ValidationFailed)
+            if (errors.Values.Any(v => v.Contains(ErrorCodes.ImageNotOwned)) && code == ErrorCodes.ValidationFailed)
             {
-                code = errors.Values.Any(v => v.Contains(ErrorCodes.ImageNotFound)) ? ErrorCodes.ImageNotFound : ErrorCodes.ImageNotOwned;
+                code = ErrorCodes.ImageNotOwned;
             }
 
             throw new DomainValidationException(code, errors);
@@ -509,8 +509,9 @@ public sealed class VariantService(
         }
     }
 
-    // A photo in a variant step must exist and be the caller's own, or already appear in the base recipe or in a
-    // variant of it the caller can see ("create a variant from the current selection" copies other variants' steps).
+    // A variant may use the photos its author can read (D-52, API.md §3). That covers "create a variant from the current
+    // selection", which copies other visible variants' steps. The base's own photos need no query: the base was loaded
+    // through VisibleRecipes. An unknown id answers like an unreadable one, so the code doesn't reveal which ids exist.
     private async Task ValidateImagesAsync(Recipe recipe, VariantRecipeInput input, Guid userId, Dictionary<string, string[]> errors, CancellationToken ct)
     {
         var referenced = new List<(string Path, Guid ImageId)>();
@@ -523,37 +524,11 @@ public sealed class VariantService(
 
         var allowed = recipe.Steps.SelectMany(s => s.Blocks).OfType<ImageBlock>().Select(b => b.ImageId).ToHashSet();
         var candidates = referenced.Select(r => r.ImageId).Where(id => !allowed.Contains(id)).Distinct().ToList();
-        if (candidates.Count == 0)
-        {
-            return;
-        }
+        allowed.UnionWith(await visibility.ReadableImageIdsAsync(userId, candidates, ct));
 
-        var images = await db.Images.Where(i => candidates.Contains(i.Id)).Select(i => new { i.Id, i.OwnerId }).ToDictionaryAsync(i => i.Id, i => i.OwnerId, ct);
-        if (candidates.Any(id => images.TryGetValue(id, out var owner) && owner != userId))
+        foreach (var (path, _) in referenced.Where(r => !allowed.Contains(r.ImageId)))
         {
-            var foreignOps = await visibility.VisibleVariants(userId).Where(v => v.RecipeId == recipe.Id).Select(v => v.StepOps).ToListAsync(ct);
-            foreach (var op in foreignOps.SelectMany(ops => ops))
-            {
-                var blocks = op switch
-                {
-                    ReplaceStepOp r => r.Blocks,
-                    AddStepOp a => a.Blocks,
-                    _ => [],
-                };
-                allowed.UnionWith(blocks.OfType<ImageBlock>().Select(b => b.ImageId));
-            }
-        }
-
-        foreach (var (path, imageId) in referenced.Where(r => !allowed.Contains(r.ImageId)))
-        {
-            if (!images.TryGetValue(imageId, out var owner))
-            {
-                errors[path] = [ErrorCodes.ImageNotFound];
-            }
-            else if (owner != userId)
-            {
-                errors[path] = [ErrorCodes.ImageNotOwned];
-            }
+            errors[path] = [ErrorCodes.ImageNotOwned];
         }
 
         void Collect(IReadOnlyList<StepDraft> steps, string path)

@@ -58,7 +58,7 @@ public sealed class ImagesEndpointTests : IClassFixture<ApiFactory>, IAsyncLifet
     }
 
     [Fact]
-    public async Task Get_UploadedImage_ReturnsWebpWithImmutableCacheHeaders()
+    public async Task Get_UploadedImage_ReturnsWebpWithPrivateCacheHeaders()
     {
         var info = await UploadOkAsync(ImageFixtures.Jpeg(300, 200));
 
@@ -66,7 +66,7 @@ public sealed class ImagesEndpointTests : IClassFixture<ApiFactory>, IAsyncLifet
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         response.Content.Headers.ContentType?.MediaType.ShouldBe("image/webp");
-        response.Headers.CacheControl?.ToString().ShouldBe("public, max-age=31536000, immutable");
+        ImageFixtures.AssertPrivateDayCache(response);
         var bytes = await response.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken);
         ImageFixtures.SizeOf(bytes).ShouldBe((300, 200));
     }
@@ -84,7 +84,7 @@ public sealed class ImagesEndpointTests : IClassFixture<ApiFactory>, IAsyncLifet
     }
 
     [Fact]
-    public async Task Get_AnotherUsersImage_IsAllowedForAnySignedInUser()
+    public async Task Get_AnotherUsersUnreferencedImage_Returns404()
     {
         var info = await UploadOkAsync(ImageFixtures.Png(40, 40));
         using var other = NewClient();
@@ -92,7 +92,7 @@ public sealed class ImagesEndpointTests : IClassFixture<ApiFactory>, IAsyncLifet
 
         var response = await other.GetAsync(info.GetProperty("url").GetString()!);
 
-        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        await ContractAssert.IsProblemAsync(response, HttpStatusCode.NotFound, "image.not_found");
     }
 
     [Fact]
