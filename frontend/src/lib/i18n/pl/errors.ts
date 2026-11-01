@@ -18,7 +18,7 @@ export const errors = {
 	'image.invalid_type': 'Dozwolone są tylko zdjęcia JPEG, PNG lub WebP.',
 	'image.too_large': 'Zdjęcie jest za duże (maksymalnie 10 MB).',
 	'image.not_found': 'Nie znaleziono zdjęcia.',
-	'image.not_owned': 'Możesz użyć tylko własnych zdjęć.',
+	'image.not_owned': 'Możesz użyć tylko zdjęć, do których masz dostęp.',
 
 	'recipe.not_found': 'Nie znaleziono przepisu.',
 	'recipe.not_author': 'Tylko autor może zmienić ten przepis.',

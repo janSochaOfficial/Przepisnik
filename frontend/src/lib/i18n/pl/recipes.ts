@@ -316,7 +316,7 @@ export const recipes = {
 		stepEmpty: 'Krok nie może być pusty.',
 		'quantity.unit_incompatible': 'Tej jednostki nie można użyć dla tego produktu.',
 		'quantity.invalid': 'Nieprawidłowa ilość.',
-		'image.not_owned': 'Możesz użyć tylko własnych zdjęć.',
+		'image.not_owned': 'Możesz użyć tylko zdjęć, do których masz dostęp.',
 		generic: 'Popraw to pole.'
 	}
 } as const;

@@ -112,7 +112,7 @@ The spec was silent on these points, so each agent picked a behaviour and the co
 - Editing an archived recipe with "delete variants" un-archives it. Since D-27, archived recipes are read-only, so this path is no longer reachable.
 - The `szybkie` tag row is created on demand if the seed is missing.
 - Recipe search is a substring match on the normalized title, not a similarity ranking.
-- Unknown or someone else's image ids → 400 `image.not_owned`.
+- Image ids the author can't read (unknown ones included) → 400 `image.not_owned`; D-52 replaced the ownership rule (X2).
 
 ### 5.4 Variants (B4, F2, F5)
 - Edits the v1 operations can't express are **rejected** with 400 rather than silently dropped: reordering base rows, a base row sent twice, moving a step to the other section, clearing a time the base sets.
@@ -121,7 +121,7 @@ The spec was silent on these points, so each agent picked a behaviour and the co
 - Variant names are unique per recipe and author, after trimming, and **case-sensitive**.
 - Access: no new variants on an archived recipe (404). A variant whose base recipe you can no longer see can't be edited (404), only deleted.
 - Remembered picks for options that no longer exist are dropped silently.
-- A variant's step photo must be yours, already in the base recipe, or in a visible variant, because "create from selection" copies other people's steps.
+- A variant's step photo must be one the author can read (D-52), or already in the base recipe; an unknown id is `image.not_owned`, as in recipe writes (X2).
 - Added ingredients carry `afterSlotKey` (the base row they follow), so the view can place them in position. This was a contract addition.
 - **Custom mix** ("Własna kombinacja"): nothing is dimmed (every option would be), options are ordered by support count, and the steps come from the closest variant.
 - In a selection, a base ingredient picked as "brak" stays visible, struck through ("pominięty w tym wyborze"), so it can be restored. An added slot set to "brak" is hidden.
@@ -252,3 +252,5 @@ The spec was silent on these points, so each agent picked a behaviour and the co
 - `?wariant=` saves the selection even when the picks equal the remembered ones (R1). Recipe cards don't show servings (R2).
 - Web import only reads JSON-LD: a page without it can't be imported (kwestiasmaku.com, checked 2026-11-01), as D-50 says. A page's `keywords` all become suggested tags, so a real page gave 15, including an author's name; the user reviews them in the editor. Sites may also refuse the importer's requests.
 - No nav item is highlighted on `/admin` (A1). T2's rows have had no visual check at real phone and desktop widths. The admin panel and the web import's browser flow have only run in Playwright against the mocked API.
+- Reading a photo is enough to reuse it (D-52), and a reuse lasts: a fridge member can put a shared photo in their own recipe, keep it after leaving and make that recipe public. So a former member loses access only to photos they didn't reuse (X2).
+- `BottomSheet` "traps focus inside while open" fails now and then under load; green alone (S3, X2).

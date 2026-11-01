@@ -11,5 +11,8 @@ internal sealed class RecipeStepConfiguration : IEntityTypeConfiguration<RecipeS
         b.HasKey(x => x.Id);
         b.HasIndex(x => new { x.RecipeId, x.Section, x.Position });
         b.Property(x => x.Blocks).HasJsonbConversion();
+
+        // Photo access checks look for an image id inside these documents (D-52).
+        b.HasIndex(x => x.Blocks).HasMethod("gin").HasOperators("jsonb_path_ops");
     }
 }

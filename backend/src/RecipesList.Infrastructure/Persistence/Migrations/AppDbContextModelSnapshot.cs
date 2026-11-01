@@ -729,6 +729,12 @@ namespace RecipesList.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_recipe_steps");
 
+                    b.HasIndex("Blocks")
+                        .HasDatabaseName("ix_recipe_steps_blocks");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Blocks"), "gin");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("Blocks"), new[] { "jsonb_path_ops" });
+
                     b.HasIndex("RecipeId", "Section", "Position")
                         .HasDatabaseName("ix_recipe_steps_recipe_id_section_position");
 
@@ -1156,6 +1162,12 @@ namespace RecipesList.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_variants");
+
+                    b.HasIndex("StepOps")
+                        .HasDatabaseName("ix_variants_step_ops");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("StepOps"), "gin");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("StepOps"), new[] { "jsonb_path_ops" });
 
                     b.HasIndex("AuthorId", "CreatedAt")
                         .HasDatabaseName("ix_variants_author_id_created_at");

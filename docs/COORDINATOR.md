@@ -66,8 +66,8 @@ From [AUDIT.md](AUDIT.md). PROJECT D-51–D-56. At most 2 at once. Order: X1, X2
 | Task | Slot | State | Branch | Notes |
 |---|---|---|---|---|
 | X1 | 1 | running | task/X1-input-limits | sonnet/medium: many write paths, one rule |
-| X2 | 2 | running | task/X2-image-access | opus/high: authorization across every feature with images |
-| X3 | 3 | todo | task/X3-revocable-sessions | opus/medium: auth + model change, small surface |
+| X2 | 2 | merged | task/X2-image-access | opus/high: authorization across every feature with images. merged 2026-11-01 + coordinator migration `X2_ImageReferenceIndexes` (GIN `jsonb_path_ops` on `recipe_steps.blocks`, `variants.step_ops`). Agent gate green on its 2nd run (621 unit, 597 integration, 699 vitest, 450 playwright + 2 skipped; first run lost the `BottomSheet` focus test at load ~16). Accepted: unknown id in a variant write is `image.not_owned`; two query methods on `IAppDbContext`; Polish `image.not_owned` text widened by the coordinator; a photo reused before leaving a fridge stays usable (AGENT_DECISIONS §8). PDF path checked by reading only. Worktree base was stale (`b2dd346`), so spawns now check it |
+| X3 | 3 | running | task/X3-revocable-sessions | opus/medium: auth + model change, small surface |
 | X4 | 4 | todo | task/X4-resource-limits | sonnet/medium: concurrency + limit setup |
 | X5 | 5 | todo | task/X5-transactions | sonnet/medium: subtle, few files |
 | X6 | 6 | todo | task/X6-product-merge | opus/medium: rewrites stored recipe data |
