@@ -32,7 +32,11 @@ function stateWith(items: ShoppingListItem[]): ShoppingListState {
 	return state;
 }
 
-const deleted = { data: undefined, error: undefined, response: new Response(null, { status: 204 }) };
+const deleted = {
+	data: undefined,
+	error: undefined,
+	response: new Response(null, { status: 204 })
+};
 const notFound = {
 	data: undefined,
 	error: { code: 'request.not_found' },
