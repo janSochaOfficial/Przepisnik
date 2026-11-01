@@ -28,7 +28,11 @@ public sealed class User
 
     public string? AvatarUrl { get; set; }
 
+    /// <summary>The effective flag, the only one to read: configured at the last login, or <see cref="AdminGranted"/>.</summary>
     public bool IsAdmin { get; set; }
+
+    /// <summary>Promoted by another admin (PROJECT §2.1). Kept apart from the configured list, so logins don't wipe it.</summary>
+    public bool AdminGranted { get; set; }
 
     public LiquidUnits LiquidUnits { get; set; } = LiquidUnits.Kitchen;
 

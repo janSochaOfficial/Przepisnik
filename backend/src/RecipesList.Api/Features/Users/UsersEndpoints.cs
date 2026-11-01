@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using RecipesList.Api.Auth;
+using RecipesList.Api.Features.Admin;
 using RecipesList.Core.Users;
 
 namespace RecipesList.Api.Features.Users;
@@ -11,6 +12,8 @@ internal static class UsersEndpoints
     public static IServiceCollection AddUsers(this IServiceCollection services)
     {
         services.AddScoped<IUserService, UserService>();
+        services.AddScoped<IAdminAccess, AdminAccess>();
+        services.AddScoped<AdminService>();
         return services;
     }
 
@@ -50,6 +53,7 @@ internal static class UsersEndpoints
             .AllowWithoutNickname()
             .ProducesProblem(StatusCodes.Status401Unauthorized);
 
+        api.MapAdmin();
         return api;
     }
 

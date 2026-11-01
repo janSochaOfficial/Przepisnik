@@ -9,7 +9,6 @@ namespace RecipesList.Api.Auth;
 internal static class AppClaims
 {
     public const string UserId = ClaimTypes.NameIdentifier;
-    public const string Admin = "rl:admin";
 
     /// <summary>"true" once the user has a nickname; lets the onboarding gate skip a database lookup.</summary>
     public const string Onboarded = "rl:onboarded";
@@ -20,7 +19,6 @@ internal static class AppClaims
         var claims = new List<Claim>
         {
             new(UserId, user.Id.ToString()),
-            new(Admin, user.IsAdmin ? "true" : "false"),
             new(Onboarded, user.Nickname is null ? "false" : "true"),
         };
         return new ClaimsPrincipal(new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme));

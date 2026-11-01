@@ -1,0 +1,20 @@
+# Admin panel (API.md §1, §2.1, PROJECT §2.1). Sign in with an email listed in Admin__Emails__0 (Development only).
+@baseUrl = http://localhost:5101/api/v1
+@userId = 00000000-0000-0000-0000-000000000000
+
+### Sign in (dev-login)
+POST {{baseUrl}}/auth/dev-login
+Content-Type: application/json
+X-Requested-With: fetch
+
+{ "email": "szef@test.local", "nickname": "szef" }
+
+### Registered users, by nickname
+GET {{baseUrl}}/admin/users?q=an&page=1&pageSize=20
+
+### Make a user an admin (idempotent; works on their existing sessions)
+PUT {{baseUrl}}/admin/users/{{userId}}/admin
+X-Requested-With: fetch
+
+### Every custom unit, whatever its scope (q matches the unit or the product name)
+GET {{baseUrl}}/admin/units?q=pusz&page=1&pageSize=20

@@ -160,6 +160,48 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/admin/users': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * List registered users (admin)
+		 * @description Users who finished onboarding, by nickname. Never carries an email.
+		 */
+		get: operations['AdminListUsers'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/admin/users/{id}/admin': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				id: components['parameters']['Id'];
+			};
+			cookie?: never;
+		};
+		get?: never;
+		/**
+		 * Make a user an admin (admin)
+		 * @description Idempotent. Works on the target's existing sessions and survives later logins.
+		 */
+		put: operations['AdminGrantAdmin'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/products': {
 		parameters: {
 			query?: never;
@@ -295,6 +337,26 @@ export interface paths {
 		 * @description An existing unit with the same normalized name in the same scope is returned with `200`.
 		 */
 		post: operations['CreateUnit'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/admin/units': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * List every custom unit (admin)
+		 * @description Every scope, including the single-product units `GET /units` cannot list; by name.
+		 */
+		get: operations['AdminListUnits'];
+		put?: never;
+		post?: never;
 		delete?: never;
 		options?: never;
 		head?: never;
@@ -1180,6 +1242,45 @@ export interface components {
 			measureKind: components['schemas']['MeasureKind'];
 			/** @description Base units of `measureKind` (g, ml or medium pieces) in one unit. */
 			amount: number;
+		};
+		/** @description A custom unit as the admin panel lists it (API.md §2.1). */
+		AdminUnit: {
+			id: components['schemas']['Uuid'];
+			name: string;
+			forms: components['schemas']['PluralForms'];
+			/** @description Null for a unit for every product. */
+			productId: components['schemas']['Uuid'] | null;
+			/** @description Null for a unit for every product. */
+			productName: string | null;
+			measureKind: components['schemas']['MeasureKind'];
+			/** @description Base units of `measureKind` (g, ml or medium pieces) in one unit. */
+			amount: number;
+			/** @description The stored amount in its base unit; sending it back in `CustomUnitWrite` keeps the amount unchanged. */
+			equals: {
+				value: number;
+				unit: components['schemas']['BuiltInUnit'];
+			};
+		};
+		PagedAdminUnit: {
+			items: components['schemas']['AdminUnit'][];
+			page: number;
+			pageSize: number;
+			totalCount: number;
+		};
+		/** @description A registered user as the admin panel lists them. Never carries an email (PROJECT §2.1). */
+		AdminUser: {
+			id: components['schemas']['Uuid'];
+			nickname: string;
+			avatarUrl: string | null;
+			isAdmin: boolean;
+			/** Format: date-time */
+			createdAt: string;
+		};
+		PagedAdminUser: {
+			items: components['schemas']['AdminUser'][];
+			page: number;
+			pageSize: number;
+			totalCount: number;
 		};
 		/** @description The built-in quantity that one custom unit equals. */
 		CustomUnitEquals: {
@@ -2220,6 +2321,59 @@ export interface operations {
 			401: components['responses']['Unauthorized'];
 		};
 	};
+	AdminListUsers: {
+		parameters: {
+			query?: {
+				/** @description A normalized substring of the nickname. */
+				q?: string;
+				page?: components['parameters']['Page'];
+				pageSize?: components['parameters']['PageSize'];
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description A page of users. */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['PagedAdminUser'];
+				};
+			};
+			400: components['responses']['BadRequest'];
+			401: components['responses']['Unauthorized'];
+			403: components['responses']['Forbidden'];
+		};
+	};
+	AdminGrantAdmin: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				id: components['parameters']['Id'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description The promoted user. */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AdminUser'];
+				};
+			};
+			401: components['responses']['Unauthorized'];
+			403: components['responses']['Forbidden'];
+			404: components['responses']['NotFound'];
+		};
+	};
 	SearchProducts: {
 		parameters: {
 			query?: {
@@ -2566,6 +2720,34 @@ export interface operations {
 			401: components['responses']['Unauthorized'];
 			403: components['responses']['Forbidden'];
 			404: components['responses']['NotFound'];
+		};
+	};
+	AdminListUnits: {
+		parameters: {
+			query?: {
+				/** @description A normalized substring of the unit's name or of its product's name. */
+				q?: string;
+				page?: components['parameters']['Page'];
+				pageSize?: components['parameters']['PageSize'];
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description A page of units. */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['PagedAdminUnit'];
+				};
+			};
+			400: components['responses']['BadRequest'];
+			401: components['responses']['Unauthorized'];
+			403: components['responses']['Forbidden'];
 		};
 	};
 	AdminUpdateUnit: {
