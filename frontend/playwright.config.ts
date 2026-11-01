@@ -9,6 +9,7 @@ export default defineConfig({
 	testDir: 'tests/integration',
 	// The app's slowest specs (axe on the recipe view) pass the default 30 s only on an idle machine, and agents share this one.
 	timeout: 60_000,
+	expect: { timeout: 15_000 },
 	fullyParallel: true,
 	forbidOnly: !!process.env.CI,
 	retries: process.env.CI ? 1 : 0,

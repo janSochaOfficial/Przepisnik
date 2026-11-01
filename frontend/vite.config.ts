@@ -19,6 +19,8 @@ export default defineConfig({
 				test: {
 					name: 'unit',
 					environment: 'jsdom',
+					// Component tests hit the 5 s default when agents share the machine.
+					testTimeout: 20_000,
 					include: ['src/**/*.{test,spec}.ts', 'config/**/*.test.ts', 'scripts/**/*.test.ts'],
 					setupFiles: ['./vitest-setup.ts'],
 					restoreMocks: true
