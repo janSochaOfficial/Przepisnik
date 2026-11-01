@@ -39,7 +39,7 @@ export function rowIndices(tops: readonly number[]): number[] {
 
 /** The number of rows in a list of row indices (0 for no chips). */
 export function rowCount(rows: readonly number[]): number {
-	return rows.length === 0 ? 0 : rows[rows.length - 1] + 1;
+	return rows.length === 0 ? 0 : (rows.at(-1) ?? 0) + 1;
 }
 
 /**
