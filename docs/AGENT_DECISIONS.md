@@ -260,3 +260,4 @@ The spec was silent on these points, so each agent picked a behaviour and the co
 - No nav item is highlighted on `/admin` (A1). T2's rows have had no visual check at real phone and desktop widths. The admin panel and the web import's browser flow have only run in Playwright against the mocked API.
 - Reading a photo is enough to reuse it (D-52), and a reuse lasts: a fridge member can put a shared photo in their own recipe, keep it after leaving and make that recipe public. So a former member loses access only to photos they didn't reuse (X2).
 - `BottomSheet` "traps focus inside while open" fails now and then under load; green alone (S3, X2).
+- Accepting an invite and creating a fridge still write the membership and the default fridge in two separate saves (X5).
