@@ -5,6 +5,7 @@ import { catalogHandlers, milk } from './mocks/catalog';
 import { mockApi, problem, type MockHandlers } from './mocks/index';
 import { detail, newRecipeId, recipesHandlers, sampleExport } from './mocks/recipes';
 import { importMatches, transferHandlers } from './mocks/transfer';
+import { variantsHandlers } from './mocks/variants';
 import { importDraft, pageUrl } from './mocks/web-import';
 
 // Importing from another website (PROJECT §4.8, D-50). The transfer handlers come first, so
@@ -13,7 +14,8 @@ const base: MockHandlers = {
 	...transferHandlers(),
 	...signedIn,
 	...catalogHandlers,
-	...recipesHandlers
+	...recipesHandlers,
+	...variantsHandlers
 };
 
 const RULE = 'Przepis zaimportowany ze strony pozostaje prywatny, dopóki go nie edytujesz.';
@@ -94,7 +96,7 @@ test('address → prefilled editor → resolve a product → save → source and
 
 	// Normal validation: the unresolved row blocks saving.
 	await page.getByRole('button', { name: 'Zapisz' }).click();
-	await expect(second.getByRole('alert')).toBeVisible();
+	await expect(second.getByText('Wybierz produkt.')).toBeVisible();
 	expect(api.calls.some((c) => c.key === 'POST /recipes')).toBe(false);
 
 	await second.getByLabel('Produkt').fill('mleko');
@@ -201,14 +203,14 @@ test('a source that is not http(s) never becomes a link', async ({ page }) => {
 		'GET /recipes/:id': { body: { ...locked, sourceUrl: 'javascript:alert(1)' } }
 	});
 	await page.goto(`/przepisy/${newRecipeId}`);
-	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1, name: importDraft.title })).toBeVisible();
 	await expect(page.getByRole('link', { name: /Źródło/ })).toHaveCount(0);
 });
 
 test('an ordinary recipe shows no source', async ({ page }) => {
 	await mockApi(page, base);
 	await page.goto(`/przepisy/${newRecipeId}`);
-	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1, name: 'Gulasz z kurczaka' })).toBeVisible();
 	await expect(page.getByRole('link', { name: /Źródło/ })).toHaveCount(0);
 });
 
