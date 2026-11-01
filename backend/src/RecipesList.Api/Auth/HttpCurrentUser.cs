@@ -9,8 +9,6 @@ internal sealed class HttpCurrentUser(IHttpContextAccessor accessor) : ICurrentU
 
     public Guid Id => TryGetId(out var id) ? id : throw new UnauthenticatedException("No user is signed in.");
 
-    public bool IsAdmin => accessor.HttpContext?.User.FindFirst(AppClaims.Admin)?.Value == "true";
-
     private bool TryGetId(out Guid id)
     {
         id = Guid.Empty;

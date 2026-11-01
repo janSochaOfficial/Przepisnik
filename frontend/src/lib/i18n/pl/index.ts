@@ -1,3 +1,4 @@
+import { admin } from './admin';
 import { auth } from './auth';
 import { common } from './common';
 import { errors } from './errors';
@@ -21,5 +22,6 @@ export const t = {
 	fridge,
 	shopping,
 	profile,
-	auth
+	auth,
+	admin
 } as const;

@@ -7,6 +7,7 @@ export const errors = {
 	'nickname.taken': 'Ten pseudonim jest już zajęty.',
 	'nickname.invalid': 'Pseudonim musi mieć 3–30 znaków: litery, cyfry, _ lub -.',
 	'admin.required': 'Ta operacja wymaga uprawnień administratora.',
+	'user.not_found': 'Nie znaleziono użytkownika.',
 
 	'product.not_found': 'Nie znaleziono produktu.',
 	'product.duplicate': 'Taki produkt już istnieje.',

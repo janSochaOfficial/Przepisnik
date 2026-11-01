@@ -2,16 +2,17 @@ using Microsoft.EntityFrameworkCore;
 using RecipesList.Api.Features.Units;
 using RecipesList.Core.Catalog;
 using RecipesList.Core.Common;
+using RecipesList.Core.Users;
 using RecipesList.Infrastructure.Persistence;
 
 namespace RecipesList.Api.Features.Catalog;
 
 /// <summary>Admin edit and merge of products (PROJECT §7.3, API.md §2).</summary>
-internal sealed class ProductAdmin(AppDbContext db, ICurrentUser currentUser, ProductCatalog catalog)
+internal sealed class ProductAdmin(AppDbContext db, IAdminAccess adminAccess, ProductCatalog catalog)
 {
     public async Task<Product> UpdateAsync(Guid id, ProductInput input, CancellationToken ct)
     {
-        RequireAdmin();
+        await adminAccess.RequireAdminAsync(ct);
         var product = await db.Products.FirstOrDefaultAsync(p => p.Id == id, ct)
             ?? throw new NotFoundException(ErrorCodes.ProductNotFound);
 
@@ -54,7 +55,7 @@ internal sealed class ProductAdmin(AppDbContext db, ICurrentUser currentUser, Pr
     /// </summary>
     public async Task MergeAsync(Guid sourceId, Guid targetId, CancellationToken ct)
     {
-        RequireAdmin();
+        await adminAccess.RequireAdminAsync(ct);
         var source = await db.Products.AsNoTracking().FirstOrDefaultAsync(p => p.Id == sourceId, ct)
             ?? throw new NotFoundException(ErrorCodes.ProductNotFound);
         var target = await db.Products.AsNoTracking().FirstOrDefaultAsync(p => p.Id == targetId, ct)
@@ -89,14 +90,6 @@ internal sealed class ProductAdmin(AppDbContext db, ICurrentUser currentUser, Pr
 
         await db.Products.Where(p => p.Id == sourceId).ExecuteDeleteAsync(ct);
         await transaction.CommitAsync(ct);
-    }
-
-    private void RequireAdmin()
-    {
-        if (!currentUser.IsAdmin)
-        {
-            throw new ForbiddenException(ErrorCodes.AdminRequired);
-        }
     }
 
     private async Task<bool> IsReferencedAsync(Guid productId, CancellationToken ct) =>

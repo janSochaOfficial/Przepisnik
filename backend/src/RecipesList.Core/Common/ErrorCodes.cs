@@ -9,6 +9,7 @@ public static class ErrorCodes
     public const string NicknameTaken = "nickname.taken";
     public const string NicknameInvalid = "nickname.invalid";
     public const string AdminRequired = "admin.required";
+    public const string UserNotFound = "user.not_found";
 
     public const string ProductNotFound = "product.not_found";
     public const string ProductDuplicate = "product.duplicate";

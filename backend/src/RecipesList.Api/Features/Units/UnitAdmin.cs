@@ -3,6 +3,7 @@ using RecipesList.Core.Catalog;
 using RecipesList.Core.Common;
 using RecipesList.Core.Quantities;
 using RecipesList.Core.Units;
+using RecipesList.Core.Users;
 using RecipesList.Infrastructure.Persistence;
 
 namespace RecipesList.Api.Features.Units;
@@ -11,15 +12,12 @@ namespace RecipesList.Api.Features.Units;
 /// Admin edits of custom units (API.md §2.1, D-30): names and forms any time, the amount only while nothing uses the
 /// unit, so an edit never silently changes other people's recipes. Also moves units when products are merged.
 /// </summary>
-internal sealed class UnitAdmin(AppDbContext db, ICurrentUser currentUser, IQuantityConverter converter)
+internal sealed class UnitAdmin(AppDbContext db, IAdminAccess adminAccess, IQuantityConverter converter)
 {
     public async Task<CustomUnit> UpdateAsync(Guid id, CustomUnitInput input, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(input);
-        if (!currentUser.IsAdmin)
-        {
-            throw new ForbiddenException(ErrorCodes.AdminRequired);
-        }
+        await adminAccess.RequireAdminAsync(ct);
 
         var unit = await db.CustomUnits.FirstOrDefaultAsync(u => u.Id == id, ct)
             ?? throw new NotFoundException(ErrorCodes.UnitNotFound);

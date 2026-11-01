@@ -72,6 +72,8 @@ type UtensilRef = { id: Uuid; name: string };
 | PUT | `/me/settings` | `MeSettings` | `200 Me` | 404 `fridge.not_found` (defaultFridgeId must be one of my fridges) |
 | GET | `/me/product-preferences` | — | `200 ProductPreference[]` | |
 | GET | `/auth/config` **public** | — | `200 { googleClientId?: string; devLoginEnabled: boolean }` | |
+| GET | `/admin/users` | `q?` (nickname), `page`, `pageSize` | `200 Paged<AdminUser>`: onboarded users only, by nickname | 403 `admin.required` |
+| PUT | `/admin/users/{id}/admin` | — | `200 AdminUser`, idempotent | 403 `admin.required`, 404 `user.not_found` (unknown or not onboarded) |
 
 ```ts
 type MeSettings = { liquidUnits: LiquidUnits; defaultFridgeId?: Uuid };
@@ -80,7 +82,9 @@ type Me = {
   avatarUrl?: string; isAdmin: boolean; settings: MeSettings;
 };
 type ProductPreference = { fromProductId: Uuid; toProductId: Uuid; weight: number };
+type AdminUser = { id: Uuid; nickname: string; avatarUrl?: string; isAdmin: boolean; createdAt: DateTime };  // never an email
 ```
+**Admin (PROJECT §2.1).** `isAdmin` is true when the user's verified email is in `Admin__Emails` at their latest login, or another admin granted it with `PUT /admin/users/{id}/admin`. A grant takes effect on the target's existing sessions and survives later logins; there is no revoke. Every admin check reads the database, so it always agrees with `/me`.
 When a user is created, a fridge named "Moja lodówka" is created too and set as `defaultFridgeId`.
 Every endpoint other than `/auth/*`, `/me*` and `/users/nickname-available` returns `403 user.onboarding_required` while `nickname` is null.
 
@@ -89,6 +93,8 @@ Every endpoint other than `/auth/*`, `/me*` and `/users/nickname-available` retu
 | Method | Path | Body / query | Response | Errors |
 |---|---|---|---|---|
 | GET | `/products` | `q?` (trigram + prefix on normalized name), `category?`, `limit` (≤ 50, default 20) | `200 ProductRef[]` | |
+
+`POST /products` and every `/admin/*` endpoint treat the caller as admin exactly when `GET /me` says so (§1).
 
 Ordering of `GET /products` with `q`: an exact normalized match first; then prefix, word-prefix and trigram-similar matches, in that order; **within each of those, verified products before user-added ones**; then similarity and name. Without `q`: verified first, then name. `POST /products` by an admin creates a verified product, by anyone else an unverified one; `PUT /admin/products/{id}` verifies the product.
 | GET | `/products/{id}` | — | `200 ProductRef` | 404 `product.not_found` |
@@ -117,6 +123,7 @@ Validation: `displayClass` must fit `measureKind` (`weight`→`mass`; `liquid`/`
 |---|---|---|---|---|
 | GET | `/units` | `productId?`, `q?`, `limit` (≤ 50, default 50) | `200 CustomUnitRef[]`: the units for every product, plus the ones for `productId` when given; product units first, then by name | |
 | POST | `/units` | `CustomUnitWrite` | `201 CustomUnitRef`, or `200` with the existing unit (same normalized name and same scope) | 404 `product.not_found`, 400 `unit.invalid` (`equals` can't be converted for that product), 400 `validation.failed` |
+| GET | `/admin/units` | `q?` (unit or product name), `page`, `pageSize` | `200 Paged<AdminUnit>`: every custom unit, whatever its scope, by name | 403 `admin.required` |
 | PUT | `/admin/units/{id}` | `CustomUnitWrite` (the scope, `productId`, can't change) | `200 CustomUnitRef` | 403 `admin.required`, 404 `unit.not_found`, 400 `unit.in_use` (the amount changes and an ingredient, a variant op or a shopping-list item uses the unit), 400 `validation.failed` |
 
 ```ts
@@ -125,6 +132,10 @@ type CustomUnitWrite = {
   forms: PluralForms;             // each 1–40 chars, trimmed
   productId?: Uuid;               // null = a unit for every product
   equals: { value: number; unit: BuiltInUnit; size?: PieceSize };   // "1 <unit> = equals"; value > 0
+};
+type AdminUnit = CustomUnitRef & {
+  productName?: string;           // null = a unit for every product
+  equals: { value: number; unit: BuiltInUnit };   // the stored amount in its base unit (g, ml or piece): sending it back in `CustomUnitWrite` keeps the amount unchanged
 };
 ```
 - **Stored amount.** For a product unit: the base amount of `equals` for that product (PROJECT §5.2), so it is in the product's measure kind. For a unit for every product: the native amount of `equals` in its own kind (`g`/`kg` → `mass`, volume units → `volume`, `piece` → `count`; sizes are ignored).
@@ -465,7 +476,7 @@ Recipe and variant descriptions: import appends `Zaimportowano — oryginalnie: 
 
 ## 9. Error codes
 
-`auth.invalid_token` · `auth.required` · `user.onboarding_required` · `nickname.taken` · `nickname.invalid` · `admin.required` ·
+`auth.invalid_token` · `auth.required` · `user.onboarding_required` · `user.not_found` · `nickname.taken` · `nickname.invalid` · `admin.required` ·
 `product.not_found` · `product.duplicate` · `product.invalid_combination` · `product.merge_incompatible` · `tag.reserved` ·
 `image.invalid_type` · `image.too_large` · `image.not_found` · `image.not_owned` ·
 `recipe.not_found` · `recipe.not_author` · `recipe.public_locked` · `recipe.has_variants` · `recipe.visibility_locked` · `recipe.archived` · `cook.too_soon` · `quantity.unit_incompatible` · `quantity.invalid` ·

@@ -14,7 +14,7 @@ public sealed record ExternalLogin(string Subject, string Email, string? AvatarU
 /// </summary>
 public interface IUserAccounts
 {
-    /// <summary>Finds the user by subject or creates them with the default fridge; refreshes email, avatar and admin flag.</summary>
+    /// <summary>Finds the user by subject or creates them with the default fridge; refreshes email, avatar and admin flag (a grant survives).</summary>
     Task<User> SignInAsync(ExternalLogin login, CancellationToken ct);
 
     /// <summary>Sets the nickname if valid and free (PROJECT §2); throws 400 <c>nickname.invalid</c> / 409 <c>nickname.taken</c>.</summary>
@@ -135,7 +135,7 @@ public sealed class UserAccounts(IAppDbContext db, IFridgeService fridges, TimeP
     {
         user.Email = login.Email;
         user.AvatarUrl = login.AvatarUrl ?? user.AvatarUrl;
-        user.IsAdmin = login.IsAdmin;
+        user.IsAdmin = login.IsAdmin || user.AdminGranted;
         await db.SaveChangesAsync(ct);
     }
 }

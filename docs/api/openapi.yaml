@@ -206,6 +206,48 @@ paths:
                 type: array
                 items: { $ref: '#/components/schemas/ProductPreference' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+  /admin/users:
+    get:
+      tags: [auth]
+      operationId: AdminListUsers
+      summary: List registered users (admin)
+      description: Users who finished onboarding, by nickname. Never carries an email.
+      parameters:
+        - name: q
+          in: query
+          description: A normalized substring of the nickname.
+          schema: { type: string }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: A page of users.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PagedAdminUser' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/users/{id}/admin:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      tags: [auth]
+      operationId: AdminGrantAdmin
+      summary: Make a user an admin (admin)
+      description: Idempotent. Works on the target's existing sessions and survives later logins.
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      responses:
+        '200':
+          description: The promoted user.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminUser' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
 
   # ───────────────────────────── 2. Catalog ─────────────────────────────
   /products:
@@ -475,6 +517,28 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+  /admin/units:
+    get:
+      tags: [units]
+      operationId: AdminListUnits
+      summary: List every custom unit (admin)
+      description: Every scope, including the single-product units `GET /units` cannot list; by name.
+      parameters:
+        - name: q
+          in: query
+          description: A normalized substring of the unit's name or of its product's name.
+          schema: { type: string }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: A page of units.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PagedAdminUnit' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
   /admin/units/{id}:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -1836,6 +1900,69 @@ components:
           description: Base units of `measureKind` (g, ml or medium pieces) in one unit.
           type: number
           exclusiveMinimum: 0
+      additionalProperties: false
+    AdminUnit:
+      description: A custom unit as the admin panel lists it (API.md §2.1).
+      type: object
+      required: [id, name, forms, productId, productName, measureKind, amount, equals]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        name: { type: string }
+        forms: { $ref: '#/components/schemas/PluralForms' }
+        productId:
+          description: Null for a unit for every product.
+          oneOf:
+            - $ref: '#/components/schemas/Uuid'
+            - type: 'null'
+        productName:
+          description: Null for a unit for every product.
+          type: [string, 'null']
+        measureKind: { $ref: '#/components/schemas/MeasureKind' }
+        amount:
+          description: Base units of `measureKind` (g, ml or medium pieces) in one unit.
+          type: number
+          exclusiveMinimum: 0
+        equals:
+          description: The stored amount in its base unit; sending it back in `CustomUnitWrite` keeps the amount unchanged.
+          type: object
+          required: [value, unit]
+          properties:
+            value: { type: number, exclusiveMinimum: 0 }
+            unit: { $ref: '#/components/schemas/BuiltInUnit' }
+          additionalProperties: false
+      additionalProperties: false
+    PagedAdminUnit:
+      type: object
+      required: [items, page, pageSize, totalCount]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/AdminUnit' }
+        page: { type: integer }
+        pageSize: { type: integer }
+        totalCount: { type: integer }
+      additionalProperties: false
+    AdminUser:
+      description: A registered user as the admin panel lists them. Never carries an email (PROJECT §2.1).
+      type: object
+      required: [id, nickname, avatarUrl, isAdmin, createdAt]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        nickname: { type: string }
+        avatarUrl: { type: [string, 'null'] }
+        isAdmin: { type: boolean }
+        createdAt: { type: string, format: date-time }
+      additionalProperties: false
+    PagedAdminUser:
+      type: object
+      required: [items, page, pageSize, totalCount]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/AdminUser' }
+        page: { type: integer }
+        pageSize: { type: integer }
+        totalCount: { type: integer }
       additionalProperties: false
     CustomUnitEquals:
       description: The built-in quantity that one custom unit equals.

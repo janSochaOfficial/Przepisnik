@@ -23,5 +23,7 @@ export const profile = {
 	},
 	importRecipe: 'Importuj przepis',
 	importHint: 'Wczytaj przepis zapisany wcześniej w pliku JSON.',
+	adminTitle: 'Administrator',
+	adminPanel: 'Panel administratora',
 	logout: 'Wyloguj się'
 } as const;

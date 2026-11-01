@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using RecipesList.Core.Catalog;
 using RecipesList.Core.Common;
+using RecipesList.Core.Users;
 
 namespace RecipesList.Api.Features.Catalog;
 
@@ -8,7 +9,7 @@ namespace RecipesList.Api.Features.Catalog;
 /// Read and create side of the product catalog (API.md §2, PROJECT §7). Search ranks an exact match above prefix matches above
 /// word-prefix matches above trigram similarity, all on the normalized name; within each tier verified products come first (D-32).
 /// </summary>
-internal sealed class ProductCatalog(IAppDbContext db, ICurrentUser currentUser, TimeProvider time)
+internal sealed class ProductCatalog(IAppDbContext db, ICurrentUser currentUser, IAdminAccess adminAccess, TimeProvider time)
 {
     public const int DefaultLimit = 20;
     public const int MaxLimit = 50;
@@ -66,7 +67,7 @@ internal sealed class ProductCatalog(IAppDbContext db, ICurrentUser currentUser,
             Name = name,
             NormalizedName = normalized,
             CreatedById = currentUser.Id,
-            IsVerified = currentUser.IsAdmin,
+            IsVerified = await adminAccess.IsAdminAsync(ct),
             CreatedAt = time.GetUtcNow(),
         };
         ProductMapping.Apply(product, input);
