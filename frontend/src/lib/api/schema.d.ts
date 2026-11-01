@@ -445,6 +445,26 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/recipes/import-url': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Read a recipe page into a draft for the editor; saves no recipe
+		 * @description Fetches the page and reads its schema.org Recipe (JSON-LD). Errors carry only their code (`import_url.invalid`, `import_url.fetch_failed`, `import_url.no_recipe`, `import_url.too_large`).
+		 */
+		post: operations['ImportRecipeFromUrl'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/recipes/{id}': {
 		parameters: {
 			query?: never;
@@ -1449,6 +1469,10 @@ export interface components {
 			blocks: components['schemas']['ContentBlock'][];
 		};
 		RecipeDetail: {
+			/** @description The page it was imported from (PROJECT §4.8), http(s); kept after edits. */
+			sourceUrl: string | null;
+			/** @description Imported and not yet edited with a real change, so it stays private. */
+			importLocked: boolean;
 			id: components['schemas']['Uuid'];
 			version: components['schemas']['Version'];
 			isArchived: boolean;
@@ -1527,6 +1551,41 @@ export interface components {
 		};
 		RecipeCreate: components['schemas']['RecipeWrite'] & {
 			visibility: components['schemas']['Visibility'];
+			/** @description The page this recipe comes from (a `RecipeImportDraft`). Stores the source and locks the recipe, so `visibility` must be `private`. */
+			sourceUrl?: string | null;
+		};
+		ImportUrlRequest: {
+			url: string;
+		};
+		RecipeImportDraft: {
+			/** @description The final address after redirects. */
+			sourceUrl: string;
+			title: string;
+			description: string | null;
+			/** @description Saved through the normal image pipeline; empty when the page has none or it could not be fetched. */
+			coverImage: components['schemas']['ImageInfo'] | null;
+			prepMinutes: number | null;
+			cookMinutes: number | null;
+			servings: number | null;
+			/** @description Tag names, created only by the normal save path; never the system tag. */
+			tags: string[];
+			ingredients: components['schemas']['RecipeImportIngredient'][];
+			prepSteps: components['schemas']['RecipeImportStep'][];
+			instructionSteps: components['schemas']['RecipeImportStep'][];
+		};
+		RecipeImportIngredient: {
+			/** @description The line as the page has it; shows an amount that could not be parsed. */
+			rawText: string;
+			/** @description The name parsed from the line, still inflected; prefills the product field when `product` is null. */
+			productName: string | null;
+			/** @description An existing catalog entry. The import never creates one. */
+			product: components['schemas']['ProductRef'] | null;
+			/** @description Null when "do smaku", unparseable, or not convertible for the matched product. */
+			quantity: components['schemas']['Quantity'] | null;
+			note: string | null;
+		};
+		RecipeImportStep: {
+			text: string;
 		};
 		RecipeUpdate: components['schemas']['RecipeWrite'] & {
 			version: components['schemas']['Version'];
@@ -2020,6 +2079,10 @@ export interface components {
 			cookMinutes?: number | null;
 			/** @description Optional; files without it import as before. */
 			servings?: number | null;
+			/** @description The web page the recipe came from (PROJECT §4.8); optional. */
+			sourceUrl?: string | null;
+			/** @description True while the recipe is locked private until edited; optional. Such a file can't be imported as variants. */
+			importLocked?: boolean | null;
 			/** @description Tag names. */
 			tags: string[];
 			/** @description Utensil names. */
@@ -2090,7 +2153,7 @@ export interface components {
 				'application/problem+json': components['schemas']['ProblemDetails'];
 			};
 		};
-		/** @description The upload is too large (`image.too_large`, `import.too_large`). */
+		/** @description The upload or fetched page is too large (`image.too_large`, `import.too_large`, `import_url.too_large`). */
 		PayloadTooLarge: {
 			headers: {
 				[name: string]: unknown;
@@ -2930,6 +2993,45 @@ export interface operations {
 			400: components['responses']['BadRequest'];
 			401: components['responses']['Unauthorized'];
 			403: components['responses']['Forbidden'];
+			409: components['responses']['Conflict'];
+		};
+	};
+	ImportRecipeFromUrl: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['ImportUrlRequest'];
+			};
+		};
+		responses: {
+			/** @description The draft. */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['RecipeImportDraft'];
+				};
+			};
+			400: components['responses']['BadRequest'];
+			401: components['responses']['Unauthorized'];
+			403: components['responses']['Forbidden'];
+			413: components['responses']['PayloadTooLarge'];
+			/** @description The page could not be fetched (`import_url.fetch_failed`) or holds no recipe data (`import_url.no_recipe`). */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['ProblemDetails'];
+				};
+			};
+			429: components['responses']['TooManyRequests'];
 		};
 	};
 	GetRecipe: {

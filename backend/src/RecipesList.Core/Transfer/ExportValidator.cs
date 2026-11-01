@@ -4,6 +4,7 @@ using RecipesList.Core.Images;
 using RecipesList.Core.Quantities;
 using RecipesList.Core.Recipes;
 using RecipesList.Core.Units;
+using RecipesList.Core.WebImport;
 
 namespace RecipesList.Core.Transfer;
 
@@ -82,6 +83,11 @@ public static class ExportValidator
 
     private static void Check(RecipeExportDocument document, Action<string, string> fail)
     {
+        if (document.Recipe.SourceUrl is { } source && !WebAddress.TryParse(source, out _))
+        {
+            fail("recipe.sourceUrl", "invalid");
+        }
+
         var productKeys = new HashSet<string>(StringComparer.Ordinal);
         var productNames = new HashSet<string>(StringComparer.Ordinal);
         for (var i = 0; i < document.Products.Count; i++)

@@ -6,6 +6,7 @@ using RecipesList.Core.Quantities;
 using RecipesList.Core.Units;
 using RecipesList.Core.Variants;
 using RecipesList.Core.Visibility;
+using RecipesList.Core.WebImport;
 
 namespace RecipesList.Core.Recipes;
 
@@ -14,6 +15,12 @@ public interface IRecipeService
 {
     /// <summary>Creates a recipe owned by the caller and returns its id.</summary>
     Task<Guid> CreateAsync(RecipeWriteInput input, VisibilityLevel visibility, CancellationToken ct);
+
+    /// <summary>
+    /// As <see cref="CreateAsync"/>, for a recipe that comes from a web page or a file that does (PROJECT §4.8): stores the
+    /// source and the lock. A locked recipe must be private (409 <c>recipe.import_locked</c>).
+    /// </summary>
+    Task<Guid> CreateImportedAsync(RecipeWriteInput input, VisibilityLevel visibility, string? sourceUrl, bool importLocked, CancellationToken ct);
 
     /// <summary>Edits a recipe directly (PROJECT §4.5): keeps ids of rows that are sent back, and may delete variants.</summary>
     Task UpdateAsync(Guid id, RecipeWriteInput input, uint version, bool deleteVariants, CancellationToken ct);
@@ -35,9 +42,26 @@ public sealed class RecipeService(
     TimeProvider time) : IRecipeService
 {
     /// <inheritdoc />
-    public async Task<Guid> CreateAsync(RecipeWriteInput input, VisibilityLevel visibility, CancellationToken ct)
+    public Task<Guid> CreateAsync(RecipeWriteInput input, VisibilityLevel visibility, CancellationToken ct) =>
+        CreateImportedAsync(input, visibility, sourceUrl: null, importLocked: false, ct);
+
+    /// <inheritdoc />
+    public async Task<Guid> CreateImportedAsync(RecipeWriteInput input, VisibilityLevel visibility, string? sourceUrl, bool importLocked, CancellationToken ct)
     {
         RecipeInputValidator.Validate(input).ThrowIfAny();
+
+        Uri? source = null;
+        if (sourceUrl is not null && !WebAddress.TryParse(sourceUrl, out source))
+        {
+            throw new DomainValidationException(
+                ErrorCodes.ValidationFailed,
+                new Dictionary<string, string[]> { ["sourceUrl"] = ["invalid"] });
+        }
+
+        if (importLocked && visibility != VisibilityLevel.Private)
+        {
+            throw new ConflictException(ErrorCodes.RecipeImportLocked, "A recipe imported from a page stays private until it is edited.");
+        }
 
         var now = time.GetUtcNow();
         var title = input.Title.Trim();
@@ -47,6 +71,8 @@ public sealed class RecipeService(
             Title = title,
             NormalizedTitle = NameNormalizer.Normalize(title),
             Visibility = visibility,
+            SourceUrl = source?.AbsoluteUri,
+            ImportLocked = importLocked,
             CreatedAt = now,
             UpdatedAt = now,
         };
@@ -82,6 +108,9 @@ public sealed class RecipeService(
             .Select(g => new { Total = g.Count(), Foreign = g.Count(v => v.AuthorId != me) })
             .SingleOrDefaultAsync(ct);
 
+        // Judged before anything is applied. Deleting the variants isn't an edit of the recipe's content.
+        var unlocks = recipe.ImportLocked && RecipeContentComparer.Differs(recipe, input, await SystemTagIdsAsync(ct));
+
         if (counts is { Total: > 0 })
         {
             if (!deleteVariants)
@@ -98,6 +127,7 @@ public sealed class RecipeService(
             await db.SaveChangesAsync(ct);
             await ApplyAsync(recipe, input, ct);
             recipe.UpdatedAt = time.GetUtcNow();
+            recipe.ImportLocked &= !unlocks;
             await selections.DropStalePicksAsync(recipe, excludeVariantId: null, ct);
             await db.SaveChangesAsync(ct);
             scope.Complete();
@@ -106,6 +136,7 @@ public sealed class RecipeService(
 
         await ApplyAsync(recipe, input, ct);
         recipe.UpdatedAt = time.GetUtcNow();
+        recipe.ImportLocked &= !unlocks;
         await db.SaveChangesAsync(ct);
     }
 
@@ -117,6 +148,11 @@ public sealed class RecipeService(
             ?? throw new NotFoundException(ErrorCodes.RecipeNotFound);
         EnsureAuthor(recipe);
         EnsureNotArchived(recipe);
+
+        if (recipe.ImportLocked && visibility != VisibilityLevel.Private)
+        {
+            throw new ConflictException(ErrorCodes.RecipeImportLocked, "A recipe imported from a page stays private until it is edited.");
+        }
 
         if (visibility < recipe.Visibility)
         {
@@ -174,6 +210,9 @@ public sealed class RecipeService(
         await db.RecipeUtensils.Where(u => u.RecipeId == id).LoadAsync(ct);
         return recipe;
     }
+
+    private async Task<HashSet<Guid>> SystemTagIdsAsync(CancellationToken ct) =>
+        (await db.Tags.Where(t => t.IsSystem).Select(t => t.Id).ToListAsync(ct)).ToHashSet();
 
     private void EnsureAuthor(Recipe recipe)
     {

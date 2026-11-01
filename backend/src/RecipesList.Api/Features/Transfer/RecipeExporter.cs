@@ -110,6 +110,8 @@ internal sealed partial class RecipeExporter(
             PrepMinutes = recipe.PrepMinutes,
             CookMinutes = recipe.CookMinutes,
             Servings = recipe.Servings,
+            SourceUrl = recipe.SourceUrl,
+            ImportLocked = recipe.ImportLocked ? true : null,
             Tags = [.. recipe.Tags.Select(t => t.Tag!).Where(t => !t.IsSystem).Select(t => t.Name).Order(StringComparer.Ordinal)],
             Utensils = [.. recipe.Utensils.Select(u => u.Utensil!.Name).Order(StringComparer.Ordinal)],
             Ingredients = ingredients,

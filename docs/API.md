@@ -162,9 +162,10 @@ An image can only be referenced in recipes and variants by the user who uploaded
 |---|---|---|---|---|
 | GET | `/recipes` | `q?`, `tags?` (comma-separated tag ids, AND), `author?` (`me` or user id), `visibility?`, `page`, `pageSize`, `sort` (`newest`\|`title`) | `200 Paged<RecipeSummary>` (only recipes visible to the caller) | |
 | GET | `/recipes/{id}` | — | `200 RecipeDetail` | 404 `recipe.not_found` (also when not visible) |
-| POST | `/recipes` | `RecipeWrite & { visibility: Visibility }` | `201 RecipeDetail` | 400 validation, 400 `quantity.unit_incompatible`, 400 `image.not_owned` |
+| POST | `/recipes` | `RecipeWrite & { visibility: Visibility; sourceUrl?: string }` | `201 RecipeDetail` | 400 validation (including the form of `sourceUrl`), 400 `quantity.unit_incompatible`, 400 `image.not_owned`, 409 `recipe.import_locked` (`sourceUrl` with a visibility other than `private`) |
+| POST | `/recipes/import-url` | `{ url: string }` (≤ 2048) | `200 RecipeImportDraft`; saves no recipe. Rate limit: as `/recipes/import` | 400 `import_url.invalid` (not an allowed address, including blocked targets), 422 `import_url.fetch_failed`, 422 `import_url.no_recipe`, 413 `import_url.too_large` |
 | PUT | `/recipes/{id}` | `RecipeWrite & { version: Version; deleteVariants: boolean }` | `200 RecipeDetail` | 403 `recipe.not_author`, 409 `recipe.archived`, 409 `recipe.public_locked`, 409 `recipe.has_variants` (when variants exist and `deleteVariants` is false; extensions `variantCount`, `foreignVariantCount`), 409 `concurrency.conflict` |
-| PUT | `/recipes/{id}/visibility` | `{ visibility: Visibility }` | `200 RecipeDetail` | 403 `recipe.not_author`, 409 `recipe.archived`, 409 `recipe.visibility_locked` (narrowing while other users have variants; extension `foreignVariantCount`) |
+| PUT | `/recipes/{id}/visibility` | `{ visibility: Visibility }` | `200 RecipeDetail` | 403 `recipe.not_author`, 409 `recipe.archived`, 409 `recipe.visibility_locked` (narrowing while other users have variants; extension `foreignVariantCount`), 409 `recipe.import_locked` (anything but `private` while `importLocked`) |
 | POST | `/recipes/{id}/cooked` | `{ variantId?: Uuid }` ("Ugotowane!", PROJECT §9.1) | `200 CookResult` | 404 `recipe.not_found` (not visible), 404 `variant.not_found` (not of this recipe or not visible), 409 `recipe.archived`, 409 `cook.too_soon` (inside the 12 hours; extension `nextAllowedAt`) |
 | PUT | `/recipes/{id}/favorite` | — | `204` (idempotent) | 404 |
 | DELETE | `/recipes/{id}/favorite` | — | `204` (idempotent) | |
@@ -172,7 +173,7 @@ An image can only be referenced in recipes and variants by the user who uploaded
 | GET | `/recipes/{id}/export` | — | `200 RecipeExport` (variants limited to those visible to the caller) with `Content-Disposition: attachment; filename="<slug>.json"` | 404 |
 | POST | `/recipes/import` | `RecipeExport` (≤ 25 MB) | `201 RecipeDetail` (recipe and variants are `private`) | 400 `import.invalid_format`, 400 `import.unsupported_version` |
 | GET | `/recipes/import-matches` | `title` (1–150) | `200 RecipeSummary[]`: visible, non-archived recipes whose normalized title equals the normalized `title`; the caller's own first, then newest; at most 10 | 400 `validation.failed` |
-| POST | `/recipes/{id}/variants/import` | `RecipeExport` (same limits and rate limit as `/recipes/import`) | `201 VariantImportResult` when at least one variant was created, otherwise `200` | 404 `recipe.not_found`, 409 `recipe.archived`, 400 / 413 as for import |
+| POST | `/recipes/{id}/variants/import` | `RecipeExport` (same limits and rate limit as `/recipes/import`) | `201 VariantImportResult` when at least one variant was created, otherwise `200` | 404 `recipe.not_found`, 409 `recipe.archived`, 400 `import.locked_source` (the file has `importLocked: true`; nothing is created), 400 / 413 as for import |
 
 Archived recipes are excluded from `GET /recipes`. `GET /recipes/{id}` still returns them, with `isArchived: true` and `canEdit: false`, to the author and to authors of their variants. They are read-only: `PUT /recipes/{id}` and `PUT /recipes/{id}/visibility` return 409 `recipe.archived` (D-27).
 **Import as variants (PROJECT §4.7, D-35):** the file's recipe becomes the variant "Wersja @<authorNickname>" of `{id}` and each file variant (resolved against the file's recipe) another one with its own name. Each is aligned with the target in order (ingredients: longest common subsequence on product; steps, per section: on normalized text, with unmatched steps between anchors paired by position as replacements; utensils as a set; a time the file leaves empty keeps the target's) and diffed like the variant editor (D-12, D-20). A candidate with no changes, or whose resolved form equals an existing variant of the target visible to the caller or one created earlier in the same import, is skipped. Created variants are private, owned by the caller, carry the import footer (§8) and get " (2)", " (3)" on a name clash among the caller's variants of the target. Photos byte-identical to the export of a photo the target (or a visible variant of it) already shows are reused; the cover is ignored.
@@ -180,6 +181,27 @@ Archived recipes are excluded from `GET /recipes`. `GET /recipes/{id}` still ret
 ```ts
 type VariantImportResult = { recipeId: Uuid; variants: VariantSummary[]; skipped: number };   // variants: the created ones, in file order
 ```
+
+**Import from a web page (PROJECT §4.8, D-50):** `POST /recipes/import-url` fetches the page and reads its schema.org `Recipe` (JSON-LD). Only `http` / `https` on ports 80 and 443 without credentials are fetched, and every address is checked at connect time (no private, loopback, link-local or otherwise non-public targets; at most 3 redirects, each checked again; 10 s per fetch; 5 MB for a page, 10 MB for the cover). An error carries only its code.
+
+```ts
+type RecipeImportDraft = {
+  sourceUrl: string;              // the final address after redirects
+  title: string; description?: string;
+  coverImage?: ImageInfo;         // saved through the normal image pipeline; unreferenced ones are cleaned up as usual. A failed cover fetch leaves it empty
+  prepMinutes?: number; cookMinutes?: number; servings?: number;
+  tags: string[];                 // names; new ones are created only by the normal save path; `szybkie` never appears
+  ingredients: {
+    rawText: string;              // the line as the page has it; shows an amount that could not be parsed
+    productName?: string;         // the name parsed from the line, still inflected; prefills the product field when `product` is null
+    product?: ProductRef;         // an existing catalog entry; the import never creates one
+    quantity?: Quantity;          // null when "do smaku", unparseable, or not convertible for the matched product
+    note?: string;
+  }[];
+  prepSteps: { text: string }[]; instructionSteps: { text: string }[];
+};
+```
+Saving sends `POST /recipes` with `sourceUrl` and `visibility: private`, which stores the source and sets the lock. `PUT /recipes/{id}` clears `importLocked` only when the saved content really differs: title, description, cover, times, servings, tags, utensils, ingredients (product, quantity, note, optional, order) or steps. A no-op `PUT` and adding a variant leave it locked, `PUT /recipes/{id}` ignores `visibility` and `sourceUrl`, and `sourceUrl` is never cleared.
 
 **Direct edit rules (PROJECT §4.5):** `PUT /recipes/{id}` on a `public` recipe → 409 `recipe.public_locked`. If variants exist, the client first gets 409 `recipe.has_variants`, shows the confirmation, then retries with `deleteVariants: true`. The server then deletes all variants (and their favourites and remembered picks) in the same transaction as the update.
 
@@ -212,6 +234,8 @@ type RecipeDetail = {
   tags: TagRef[];                 // includes system tag 'szybkie' when applicable
   utensils: UtensilRef[];
   ingredients: Ingredient[]; prepSteps: Step[]; instructionSteps: Step[];
+  sourceUrl?: string;             // the page it was imported from (PROJECT §4.8), http(s); kept after edits
+  importLocked: boolean;          // imported and not yet edited with a real change: stays private
   cookCount: number;              // the total: base and variants (D-42)
   myLastCountedCookAt?: DateTime | null;   // the caller's last counted cook of this recipe (any variant); the client derives the 12-hour state (D-43)
   variantCount: number;           // visible to the caller
@@ -450,6 +474,7 @@ type RecipeExport = {
   recipe: {
     key: string; title: string; description?: string; coverImageKey?: string; authorNickname: string;
     prepMinutes?: number; cookMinutes?: number; servings?: number; tags: string[]; utensils: string[];
+    sourceUrl?: string; importLocked?: boolean;    // PROJECT §4.8; left out when there is no source / when not locked
     ingredients: { key: string; productKey: string; quantity?: ExportQuantity; note?: string; optional: boolean }[];
     prepSteps: { key: string; blocks: ExportBlock[] }[];
     instructionSteps: { key: string; blocks: ExportBlock[] }[];
@@ -472,6 +497,7 @@ type ExportBlock = { type: 'text'; text: string } | { type: 'image'; imageKey: s
 Keys are opaque strings that are unique within the file (the exporter uses `i1, i2…`, `s1…`, `p1…`, `img1…`).
 In `ingredientOps` and `stepOps` every `…Id` field becomes `…Key` (`id` → `key`, `targetId` → `targetKey`, `afterId` → `afterKey`, `productId` → `productKey`, `imageId` → `imageKey`, and `customUnitId` → `customUnitKey` inside a quantity, which is an `ExportQuantity`); `baseAmount` is not exported.
 **Servings** (PROJECT §5.7): `formatVersion` stays 1; `recipe.servings` and `variants[].servingsOverride` (1–100) are optional, and files without them import as before. Importing as variants aligns them like the times: an override when the file's servings differ from the target's, and a file without servings keeps the target's.
+**Web source** (PROJECT §4.8): `formatVersion` stays 1; `recipe.sourceUrl` and `recipe.importLocked` are optional. Import restores both, so re-importing doesn't remove the lock, and `POST /recipes/{id}/variants/import` refuses a locked file (400 `import.locked_source`). An invalid `sourceUrl` is `import.invalid_format`.
 **Custom units** (PROJECT §5.6): `formatVersion` stays 1 (files without custom units have no `customUnits`). Import reuses an existing unit with the same normalized name, the same scope (the imported product, or every product), the same measure kind and an amount within 1 %; otherwise it creates the unit, adding " (2)", " (3)" to the name on a clash in that scope.
 Recipe and variant descriptions: import appends `Zaimportowano — oryginalnie: @<authorNickname>` to them, and export strips that footer again and reports the nickname from it as `authorNickname`. System tags (`szybkie`) are not exported. Import matches products by normalized name and creates any that are missing, using the exported properties.
 
@@ -480,13 +506,14 @@ Recipe and variant descriptions: import appends `Zaimportowano — oryginalnie: 
 `auth.invalid_token` · `auth.required` · `user.onboarding_required` · `user.not_found` · `nickname.taken` · `nickname.invalid` · `admin.required` ·
 `product.not_found` · `product.duplicate` · `product.invalid_combination` · `product.merge_incompatible` · `tag.reserved` ·
 `image.invalid_type` · `image.too_large` · `image.not_found` · `image.not_owned` ·
-`recipe.not_found` · `recipe.not_author` · `recipe.public_locked` · `recipe.has_variants` · `recipe.visibility_locked` · `recipe.archived` · `cook.too_soon` · `quantity.unit_incompatible` · `quantity.invalid` ·
+`recipe.not_found` · `recipe.not_author` · `recipe.public_locked` · `recipe.has_variants` · `recipe.visibility_locked` · `recipe.archived` · `recipe.import_locked` · `cook.too_soon` · `quantity.unit_incompatible` · `quantity.invalid` ·
 `unit.not_found` · `unit.invalid` · `unit.in_use` ·
 `variant.not_found` · `variant.not_author` · `variant.no_changes` · `variant.name_taken` · `selection.unknown_slot` ·
 `fridge.not_found` · `fridge.owner_required` · `fridge.owner_cannot_leave` · `invite.not_found` ·
 `fridge_item.not_found` · `deduction.empty` · `deduction.not_found` · `deduction.items_changed` · `deduction.already_undone` ·
 `shopping_item.not_found` · `shopping_item.invalid` ·
-`import.invalid_format` · `import.unsupported_version` · `import.too_large` ·
+`import.invalid_format` · `import.unsupported_version` · `import.too_large` · `import.locked_source` ·
+`import_url.invalid` · `import_url.fetch_failed` · `import_url.no_recipe` · `import_url.too_large` ·
 `concurrency.conflict` · `validation.failed` · `request.missing_csrf_header` · `request.not_found` · `request.forbidden` · `request.invalid` · `rate_limited` · `server.error`
 
 Generic codes for responses that no feature produced: `auth.required` (401, not signed in), `request.not_found` (404, unknown route), `request.forbidden` (403), `request.invalid` (other 4xx such as malformed JSON or a wrong content type), `server.error` (5xx, including the 501 stubs before a feature is implemented).

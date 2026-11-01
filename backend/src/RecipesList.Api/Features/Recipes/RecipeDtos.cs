@@ -94,7 +94,9 @@ internal sealed record RecipeDetailDto(
     DateTimeOffset? MyLastCountedCookAt,
     int VariantCount,
     DateTimeOffset CreatedAt,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt,
+    string? SourceUrl,
+    bool ImportLocked);
 
 /// <summary>An ingredient row in a write; omit <see cref="Id"/> for a new row.</summary>
 internal sealed record IngredientWriteDto(Guid? Id, [property: JsonRequired] Guid ProductId, Quantity? Quantity, string? Note, bool Optional);
@@ -105,6 +107,7 @@ internal sealed record StepWriteDto(Guid? Id, [property: JsonRequired] List<Cont
 /// <summary>
 /// Body of <c>POST /recipes</c> (<c>RecipeWrite &amp; { visibility }</c>) and <c>PUT /recipes/{id}</c>
 /// (<c>RecipeWrite &amp; { version, deleteVariants }</c>). One shape serves both; the endpoint insists on the extras it needs.
+/// <c>SourceUrl</c> (create only) marks a recipe imported from a web page; the update ignores it, and <c>Visibility</c> too.
 /// </summary>
 internal sealed record RecipeWriteRequest(
     [property: JsonRequired] string Title,
@@ -120,7 +123,8 @@ internal sealed record RecipeWriteRequest(
     [property: JsonRequired] List<StepWriteDto> InstructionSteps,
     VisibilityLevel? Visibility,
     uint? Version,
-    bool? DeleteVariants)
+    bool? DeleteVariants,
+    string? SourceUrl)
 {
     public RecipeWriteInput ToInput() => new(
         Title,
