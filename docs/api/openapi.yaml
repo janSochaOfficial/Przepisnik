@@ -3082,7 +3082,7 @@ components:
         undone: { type: boolean }
         createdAt: { $ref: '#/components/schemas/DateTime' }
         cookCounted:
-          description: False when the request had no `recipeId`, when the 12-hour rule applied (D-43), and on an undo.
+          description: False when the request had no `recipeId`, when the recipe is archived (D-56), when the 12-hour rule applied (D-43), and on an undo.
           type: boolean
         lines:
           type: array

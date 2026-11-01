@@ -1,4 +1,3 @@
-using System.Transactions;
 using Microsoft.EntityFrameworkCore;
 using RecipesList.Api.Features.Catalog;
 using RecipesList.Core.Catalog;
@@ -56,7 +55,7 @@ internal sealed partial class RecipeImporter(
         var storedIds = new List<Guid>();
         try
         {
-            using var scope = new TransactionScope(TransactionScopeOption.Required, TransactionScopeAsyncFlowOption.Enabled);
+            using var scope = Scopes.ReadCommitted();
             var result = await work(storedIds);
             scope.Complete();
             return result;

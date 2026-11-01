@@ -167,16 +167,20 @@ public sealed class DeductionTests(ApiFactory factory) : FridgeTestBase(factory)
     }
 
     [Fact]
-    public async Task Deduct_ArchivedRecipeTheCookCanStillRead_Works()
+    public async Task Deduct_ArchivedRecipeTheCookCanStillRead_DeductsButDoesNotCount()
     {
         using var anna = await LoginAsync("anna");
         var fridgeId = await DefaultFridgeAsync(anna);
         await AddItemAsync(anna, fridgeId, Milk, 1000m);
         var (recipeId, variantId) = await AddRecipeWithVariantAsync(anna.UserId, archived: true);
 
-        await DeductAsync(anna, fridgeId, recipeId, variantId, (Milk, 100m));
+        var result = await DeductAsync(anna, fridgeId, recipeId, variantId, (Milk, 100m));
 
-        (await CookCountsAsync(recipeId, variantId)).ShouldBe((1, 1));
+        result.GetProperty("cookCounted").GetBoolean().ShouldBeFalse();
+        (await ItemsAsync(anna, fridgeId))[0].GetProperty("remainingPercent").GetDecimal().ShouldBe(90m);
+        (await CookCountsAsync(recipeId, variantId)).ShouldBe((0, 0));
+        await using var db = Factory.CreateDbContext();
+        (await db.UserRecipeCooks.CountAsync(TestContext.Current.CancellationToken)).ShouldBe(0);
     }
 
     [Fact]
