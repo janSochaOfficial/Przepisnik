@@ -23,3 +23,35 @@ The files above, plus the new helper in `Core/Common` or `Infrastructure`.
 ## Acceptance
 - The concurrency tests pass repeatedly: run them 5 times.
 - `scripts/verify.sh --agent` is green.
+
+## Report
+
+### Summary
+- B7: new `Core/Common/Scopes.cs` (`Scopes.ReadCommitted()`) is the only place a `TransactionScope` is created; `RecipeImporter`, `RecipeService`, `UserAccounts`, `CookService` and `DeductionService` use it. `ICookService.ScopeOptions` is removed. `UserAccounts` now treats only a unique violation (SQLSTATE 23505, read through `DbException.SqlState` since Core has no provider package; `Scopes.IsUniqueViolation`) as "another login won"; any other failure propagates and rolls back.
+- B8: `FridgeService.DeleteAsync` and `RemoveMemberAsync` run their writes in one scope.
+- B9: `DeductionService` reads `IsArchived` in the existing visibility query; on an archived recipe it deducts, skips `TryCountAsync` (no count, no 12-hour row) and returns `cookCounted: false`. The frontend shows no message for an uncounted deduction (`CookActions.deducted` just returns), so nothing needed changing. API.md and openapi.yaml `cookCounted` text updated together.
+- Tests (`Transactions/TransactionTests.cs`, written failing first; `Deduct_ArchivedRecipe...` rewritten): reproduced B7 (concurrent `deleteVariants` saves gave 500), B8 (injected failure via a `SaveChangesInterceptor` left a reset default / removed member) and B9.
+
+### Deviations
+- The concurrent first-login path could not be made to fail (10 simultaneous logins pass before and after; `ConcurrentFirstLogins_SameSubject` already existed). The test is kept as a regression guard. The audit's "vanished" path is not reproducible; the code change is by reading.
+- `AcceptInvite` and `CreateOwnedAsync` also do two saves (member then default) without a scope; left alone as outside the listed lines.
+
+### Model changes
+None. Re-check of each scope after the move to read committed:
+- `RecipeService.UpdateAsync` (delete variants then apply): recipe row is guarded by its xmin version token; a concurrent save loses with 409. A variant created between the delete and commit would survive with a stale pick; very narrow, accepted.
+- `RecipeImporter`: check-then-create of products and custom units is backed by unique indexes (`products.normalized_name`, `(normalized_name, product_id)` on units). Two simultaneous imports creating the same new product/unit now get a unique violation (500) rather than a serialization failure (500); same outcome as before. Tags/utensils go through the name catalog services.
+- `UserAccounts`: unique index on `google_subject`, handled as above.
+- Cook/deduction scopes: atomic `ON CONFLICT` statement, unchanged.
+
+### Contract changes
+Description text of `cookCounted` only (API.md, openapi.yaml): false also for an archived recipe (D-56). No schema change.
+
+### Dependencies added
+None.
+
+### Requests for other tasks
+None.
+
+### Follow-ups
+- Make simultaneous identical imports answer a clean error instead of 500 (map the unique violation, retry the resolve step).
+- Put `AcceptInvite` / `CreateOwnedAsync` default-fridge adoption in the same transaction as the membership write.
