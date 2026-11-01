@@ -29,12 +29,16 @@ export function reorder(node: Element, fromTo: { from: DOMRect; to: DOMRect }) {
 /**
  * Runs `update` (which reorders the list), then gives focus back to the control that was pressed.
  * Moving a keyed node in the DOM drops focus, so repeated presses would otherwise stop working by
- * keyboard. A disabled control (the row reached the end) cannot take focus and is left alone.
+ * keyboard. A disabled control (the row reached the end) cannot take focus, so the next enabled
+ * button beside it (the opposite arrow) takes it instead of focus falling back to the page.
  */
 export async function keepFocusAfter(control: EventTarget | null, update: () => void) {
 	update();
 	await tick();
-	if (control instanceof HTMLButtonElement && control.isConnected && !control.disabled) {
+	if (!(control instanceof HTMLButtonElement) || !control.isConnected) return;
+	if (control.disabled) {
+		control.parentElement?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();
+	} else {
 		control.focus();
 	}
 }

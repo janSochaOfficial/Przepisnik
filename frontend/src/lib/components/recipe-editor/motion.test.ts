@@ -35,7 +35,17 @@ describe('keepFocusAfter', () => {
 		expect(document.activeElement).toBe(button);
 	});
 
-	it('leaves focus alone when the pressed button is now disabled', async () => {
+	it('moves focus to the opposite arrow when the pressed button is now disabled', async () => {
+		const group = document.createElement('div');
+		const up = document.createElement('button');
+		const down = document.createElement('button');
+		group.append(up, down);
+		document.body.append(group);
+		await keepFocusAfter(down, () => (down.disabled = true));
+		expect(document.activeElement).toBe(up);
+	});
+
+	it('leaves focus alone when no button next to the pressed one is enabled', async () => {
 		const button = document.createElement('button');
 		document.body.append(button);
 		await keepFocusAfter(button, () => (button.disabled = true));
