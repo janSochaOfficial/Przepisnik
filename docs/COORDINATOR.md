@@ -52,11 +52,11 @@ Order: A1 and T2 first, then E2, S3, F7, P2, and W1 last (it touches the editor 
 
 | Task | Slot | State | Branch | Notes |
 |---|---|---|---|---|
-| A1 | 1 | running | task/A1-admin-panel | opus/medium: authorization, a model change |
+| A1 | 1 | merged | task/A1-admin-panel | opus/medium: authorization, a model change. merged 2026-11-01 + coordinator migration `A1_AdminGranted` (`users.admin_granted`, no data fix); contract `/admin/users`, `/admin/users/{id}/admin`, `/admin/units`. Agent gate green on its 6th run (370 unit, 433 integration, 658 vitest, 388 playwright). Full verify on main: 370 unit, 435 integration, 658 vitest, 384 playwright + 2 skipped + 4 failed at load ~24 (3 axe timeouts at 60 s, the debounce test `recipe-view:254`, which counts PUTs and is timing-sensitive); those 4 rerun green (10 results, both projects) at load ~22. Accepted: `IAdminAccess` reads the database (the `rl:admin` claim is gone, `ICurrentUser.IsAdmin` removed); merge target uses `Combobox`; new `ProductEditDialog`; `/admin/units` `q` also matches the product name; a login overlapping a grant for someone just removed from config can leave `is_admin` false until the next login. Follow-up: no nav item highlighted on `/admin`. **`test(infra)`**: `expect` 15 s, Vitest 20 s |
 | T2 | 2 | merged | task/T2-tag-rows | haiku/medium: small UI, tricky row measuring. merged 2026-11-01, no model or contract changes. Agent gate never green (Playwright timeouts in unrelated specs, each run different). Full verify on main: 370 unit, 421 integration, 648 vitest, 344 of 348 playwright (2 skipped, 2 mobile `recipe-view` timeouts at load ~10); that spec rerun green (24) after raising the limits. **`test(infra)`**: Playwright test timeout 60 s, web server 300 s. Accepted: chips stay rendered, `inert` and clipped (measuring needs them); front-loading also on resize; more selected tags than fit stay reachable through Pokaż więcej |
-| E2 | 3 | running | task/E2-reorder-animation | haiku/low: one pattern |
-| S3 | 4 | todo | task/S3-shopping-delete | haiku/low: small UI, existing endpoint |
-| F7 | 5 | todo | task/F7-fridge-multiple | sonnet/low: small additive endpoint |
+| E2 | 3 | review | task/E2-reorder-animation | haiku/low: one pattern. merged 2026-11-01; agent gate red on 14 Vitest timeouts at load ~14, `npm test` (652) and Playwright (350) green run alone. Coordinator `fix(merge)`: at the end of a list focus moves to the opposite arrow instead of the page. Accepted: `vitest-setup.ts` `getAnimations` polyfill, a wrapper `div` per step block. Full verify running |
+| S3 | 4 | running | task/S3-shopping-delete | haiku/low: small UI, existing endpoint |
+| F7 | 5 | running | task/F7-fridge-multiple | sonnet/low: small additive endpoint |
 | P2 | 6 | todo | task/P2-recipe-pdf | sonnet/medium: new library, must mirror screen state |
 | W1 | 7 | todo | task/W1-web-import | opus/high: SSRF surface, model change, multi-path rule |
 
