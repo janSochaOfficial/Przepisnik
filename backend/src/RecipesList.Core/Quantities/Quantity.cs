@@ -41,4 +41,7 @@ public sealed record Quantity(decimal Value, Unit Unit, PieceSize? Size = null, 
         Value > 0
         && (Size is null || Unit == Unit.Piece)
         && (Unit == Unit.Custom) == (CustomUnitId is not null);
+
+    /// <summary>Whether the value is above <see cref="AmountLimits.MaxEntered"/> (PROJECT D-51).</summary>
+    public bool IsTooLarge => AmountLimits.IsTooLarge(Value);
 }

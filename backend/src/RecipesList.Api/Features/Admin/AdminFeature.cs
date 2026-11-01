@@ -8,9 +8,6 @@ namespace RecipesList.Api.Features.Admin;
 /// <summary>Endpoints only the admin panel uses (API.md §1, §2.1). Mapped from the users feature (plan §4.2: Program.cs stays as it is).</summary>
 internal static class AdminFeature
 {
-    private const int DefaultPageSize = 20;
-    private const int MaxPageSize = 100;
-
     public static IEndpointRouteBuilder MapAdmin(this IEndpointRouteBuilder api)
     {
         var admin = api.MapGroup("/admin").AddEndpointFilter(async (context, next) =>
@@ -59,21 +56,5 @@ internal static class AdminFeature
         return TypedResults.Ok(await admin.ListUnitsAsync(q, number, size, ct));
     }
 
-    private static (int Page, int PageSize) CheckPaging(int? page, int? pageSize)
-    {
-        var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
-        if (page is < 1)
-        {
-            errors["page"] = ["out_of_range"];
-        }
-
-        if (pageSize is < 1 or > MaxPageSize)
-        {
-            errors["pageSize"] = ["out_of_range"];
-        }
-
-        return errors.Count > 0
-            ? throw new DomainValidationException(ErrorCodes.ValidationFailed, errors)
-            : (page ?? 1, pageSize ?? DefaultPageSize);
-    }
+    private static (int Page, int PageSize) CheckPaging(int? page, int? pageSize) => Paging.Validate(page, pageSize);
 }

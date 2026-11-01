@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { MAX_AMOUNT } from '$lib/domain/limits';
 	import { ApiError, createApi, unwrap } from '$lib/api/client';
 	import ProductPicker from '$lib/components/catalog/ProductPicker.svelte';
 	import {
@@ -105,6 +106,7 @@
 			hint={labels.packageHint}
 			bind:value={packageAmount}
 			min={0}
+			max={MAX_AMOUNT}
 			suffix={product ? baseUnitLabel(product) : undefined}
 			error={packageError}
 		/>

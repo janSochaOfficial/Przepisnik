@@ -62,6 +62,10 @@ public static class CustomUnitRules
         {
             errors.Add("equals", ErrorCodes.QuantityInvalid);
         }
+        else if (equals.IsTooLarge)
+        {
+            errors.Add("equals.value", AmountLimits.TooLarge);
+        }
 
         errors.ThrowIfAny();
 

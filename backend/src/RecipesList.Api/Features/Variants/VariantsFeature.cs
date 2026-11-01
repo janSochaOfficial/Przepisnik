@@ -7,9 +7,6 @@ namespace RecipesList.Api.Features.Variants;
 /// <summary>Variants, the variant matrix and selection memory (API.md §5).</summary>
 internal static class VariantsFeature
 {
-    private const int DefaultPageSize = 20;
-    private const int MaxPageSize = 100;
-
     public static IServiceCollection AddVariants(this IServiceCollection services)
     {
         services.AddSingleton<IVariantEngine>(new VariantEngine());
@@ -106,22 +103,13 @@ internal static class VariantsFeature
             errors["author"] = [ErrorCodes.ValidationFailed];
         }
 
-        if (page is < 1)
-        {
-            errors["page"] = [ErrorCodes.ValidationFailed];
-        }
-
-        if (pageSize is < 1 or > MaxPageSize)
-        {
-            errors["pageSize"] = [ErrorCodes.ValidationFailed];
-        }
-
         if (errors.Count > 0)
         {
             throw new DomainValidationException(ErrorCodes.ValidationFailed, errors);
         }
 
-        var result = await service.ListMineAsync(page ?? 1, pageSize ?? DefaultPageSize, ct);
+        var (pageNumber, size) = Paging.Validate(page, pageSize);
+        var result = await service.ListMineAsync(pageNumber, size, ct);
         return TypedResults.Ok(new VariantSummaryPage(
             [.. result.Items.Select(VariantSummaryResponse.From)], result.PageNumber, result.PageSize, result.TotalCount));
     }

@@ -23,8 +23,8 @@ public sealed record InvitePreviewModel(string FridgeName, FridgeUserRef Owner, 
 /// <summary>A fridge item with its product and the user who added it.</summary>
 public sealed record FridgeItemModel(FridgeItem Item, Product Product, FridgeUserRef AddedBy)
 {
-    /// <summary><c>packageAmount * remainingPercent / 100</c> (API.md §6).</summary>
-    public decimal RemainingAmount => Item.PackageAmount * Item.RemainingPercent / 100m;
+    /// <summary><c>packageAmount * remainingPercent / 100</c> (API.md §6); never throws, even for a row above the amount limit.</summary>
+    public decimal RemainingAmount => DeductionAllocator.Remaining(Item.PackageAmount, Item.RemainingPercent);
 }
 
 /// <summary>The write shape of a fridge item (API.md §6 <c>FridgeItemWrite</c>).</summary>

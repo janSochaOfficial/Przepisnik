@@ -1,4 +1,5 @@
 using RecipesList.Core.Common;
+using RecipesList.Core.Quantities;
 
 namespace RecipesList.Core.Recipes;
 
@@ -63,6 +64,10 @@ public static class RecipeInputValidator
             if (ingredient.Quantity is { IsWellFormed: false })
             {
                 errors.Add($"ingredients[{i}].quantity", ErrorCodes.QuantityInvalid);
+            }
+            else if (ingredient.Quantity is { IsTooLarge: true })
+            {
+                errors.Add($"ingredients[{i}].quantity.value", AmountLimits.TooLarge);
             }
         }
 

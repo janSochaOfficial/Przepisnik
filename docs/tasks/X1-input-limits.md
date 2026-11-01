@@ -28,3 +28,41 @@ The files above; `Api/Middleware/` or JSON setup for the control-character check
 - Each reproduction above now gives 400, with nothing stored, and 1 000 000 itself is accepted.
 - An oversized row inserted directly doesn't break the fridge list, a deduction or the shopping list, and can be deleted.
 - `scripts/verify.sh --agent` is green.
+
+## Report
+
+### Summary
+- **Amounts (B1, B2).** `AmountLimits.MaxEntered = 1 000 000` (Core/Quantities) is checked before any conversion on every write path: fridge items (create, bulk, update), shopping items (add, patch), recipe ingredients, variant ingredient ops, custom units (`equals`), product `gramsPerMl` / `gramsPerPiece` / `defaultPackageAmount` (which also covers product creation by file import), file import (`ExportValidator`: quantity values and custom-unit amounts) and web import (a too-large parsed amount drops the quantity; `rawText` keeps it). Over the limit gives 400 `validation.failed` with the field error `too_large` (`packageAmount`, `items[i].amount`, `…quantity.value`, `equals.value`, `gramsPerMl`, …). 1 000 000 itself is accepted.
+- **Conversions never throw.** `QuantityConverter.ToBaseAmount` catches `OverflowException` and returns null for a result above `AmountLimits.MaxBase` (10^15); null already means "cannot convert" (`quantity.unit_incompatible`). This covers absurd product data (huge density, tiny piece weight) that the entered-value limit cannot.
+- **Old oversized rows.** `FridgeItemModel.RemainingAmount` and `DeductionAllocator` use `DeductionAllocator.Remaining`, which divides before multiplying for a package above the limit. A row with `packageAmount = 7e28` is therefore listed with its exact remaining amount, can be deducted from, and deleted (integration test inserts it directly). Shopping rows above the limit are listed, and a merge into one leaves it alone. A value above `decimal.MaxValue` cannot be read by Npgsql at all; nothing in the app can have written one, so that case is not handled.
+- **Merging.** `ShoppingListService.TryMerge`: if the merged total (or the merged quantity value in its unit) would pass the limit, nothing is changed and the incoming amount becomes a separate entry (no clamping). Later items of the same batch merge into that new entry.
+- **Control characters (B4).** `ControlCharacterMiddleware` (one `app.UseMiddleware` line in `Program.cs`, after `UseRateLimiter`, so anonymous requests are rejected before any body is read) refuses U+0000–U+001F and U+007F in the path, every query-string key and value, and every property name and string of a JSON request body (after unescaping; tab, LF and CR stay allowed in JSON). The answer is 400 `request.invalid`, like malformed JSON. The scan is a `Utf8JsonReader` pass (`ControlCharacters.ContainsInJson`), so it covers `JsonElement`, dictionaries, jsonb-bound records and the recipe import files (the import endpoints read the body themselves; the middleware hands them a rewound copy). Web import's own filter is untouched.
+- **Paging (D1, B3).** `Core/Common/Paging.Validate` (page 1–1 000 000, pageSize 1–100, default 20) is used by `/recipes`, `/favorites`, `/variants?author=me`, `/admin/users` and `/admin/units`; the four per-feature copies are gone, and the skip count is `Paging.Offset` (checked arithmetic) in all five queries. Page 1 000 000 at size 100 is accepted and returns an empty page.
+- **Contract.** API.md §0 got an "Input limits" paragraph; `openapi.yaml` has `maximum: 1000000` on `Quantity.value`, `CustomUnitEquals.value`, `AdminUnit.equals.value`, `ExportQuantity.value`, `FridgeItemWrite.packageAmount`, `ShoppingListItemWrite.amount`, `ShoppingListItemPatch.amount`, `ProductWrite` (three fields), `maximum: 10^15` on `DeductionRequestLine.amount` and `ExportCustomUnit.amount`, and `maximum: 1000000` on the `Page` parameter. `npm run gen:api` produces no change in `schema.d.ts` (the generator ignores `maximum`).
+- **Frontend.** `MAX_AMOUNT` (`lib/domain/limits.ts`) is passed as `max` to the existing `NumberField` in the fridge add/edit, shopping add/edit, recipe/variant ingredient, custom unit (two dialogs) and product (two dialogs) forms, so the existing inline validation shows "Największa wartość to 1 000 000.". `recipes.fieldErrors.too_large` is new Polish text for a server `too_large`, and `mapServerErrors` puts `ingredients[i].quantity.value` on the row's quantity field. The import help page text states the limits.
+- **Tests.** Failing-first integration tests in `backend/tests/RecipesList.IntegrationTests/Limits/` (amounts, old rows, merges, paging for all five endpoints, control characters in JSON, query strings and an import file) and unit tests in `backend/tests/RecipesList.UnitTests/Common/InputLimitsTests.cs`; frontend tests in `NumberField.svelte.test.ts` and `draft.test.ts`.
+
+### Deviations
+- **Field code for paging in variants.** `/variants` used the field code `validation.failed` for `page`/`pageSize`; with the shared `Paging.Validate` it is now `out_of_range` like the other four lists. Top-level code and status are unchanged. No test or document depended on the old field code.
+- **Paging errors are reported separately from other query errors** on `/recipes` and `/variants` (invalid `visibility`/`sort`/`author` is reported first; the paging error appears once those are fixed). Previously both were merged into one response.
+- **Where the rule says "limit in the entered unit":** a fridge package and a shopping amount without a unit are in base units, so 1 000 000 means 1 000 000 g/ml/pieces. A shopping entry entered as 1 000 000 kg is accepted (its base amount is 10^9 g), but "Gotowe" (`complete` with `moveToFridge`) then keeps that entry on the list instead of creating a fridge package above the limit.
+- **Limits not in the task text, chosen conservatively:** deduction lines (base units) at most 10^15, custom-unit `amount` in files at most 10^15, and the three product fields at 1 000 000, all `too_large`.
+- **Oversized request bodies.** A JSON body with `Content-Length` above 25 MB is not scanned (its endpoint already answers 413 for import; Kestrel's own limit applies elsewhere). A chunked body above 25 MB is refused with 413 `request.invalid`.
+- `Program.cs`: one added line, `app.UseMiddleware<ControlCharacterMiddleware>();`.
+
+### Model changes
+None.
+
+### Contract changes
+API.md §0 ("Input limits" paragraph) and `docs/api/openapi.yaml` (maximums listed above; the `Page` parameter). Both edited together. New field error code `too_large` (field-level only, so `errors.ts` / the §9 code list are unchanged).
+
+### Dependencies added
+None.
+
+### Requests for other tasks
+- X7 (duplication): `Paging` and `ControlCharacters` are now the shared helpers; the old per-feature `CheckPaging` copies are removed. The remaining hand-built `Dictionary<string, string[]>` errors in the touched endpoints are still D5.
+- Before relying on the limit in production, check real databases for rows above 1 000 000 (AUDIT note after X1); they stay readable and deletable, but a PUT of such a fridge item will be refused until the amount is lowered.
+
+### Follow-ups
+- Recipe scaling and the variant engine multiply base amounts by serving ratios; with base amounts bounded by 10^15 and servings by 100 this is safe, but it was not audited here (X9).
+- A fridge item whose stored `packageAmount` is above `decimal.MaxValue` (written outside the app) cannot be read by Npgsql; a cleanup SQL is the only fix.

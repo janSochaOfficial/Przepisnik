@@ -126,23 +126,14 @@ internal static class RecipesFeature
             errors["sort"] = ["invalid"];
         }
 
-        if (page is < 1)
-        {
-            errors["page"] = ["out_of_range"];
-        }
-
-        if (pageSize is < 1 or > RecipeQueries.MaxPageSize)
-        {
-            errors["pageSize"] = ["out_of_range"];
-        }
-
         if (errors.Count > 0)
         {
             throw new DomainValidationException(ErrorCodes.ValidationFailed, errors);
         }
 
+        var (pageNumber, size) = Paging.Validate(page, pageSize);
         var result = await queries.ListAsync(
-            new RecipeListQuery(q, tagIds, author, level, page ?? 1, pageSize ?? RecipeQueries.DefaultPageSize, sort ?? "newest"),
+            new RecipeListQuery(q, tagIds, author, level, pageNumber, size, sort ?? "newest"),
             ct);
         return TypedResults.Ok(result);
     }

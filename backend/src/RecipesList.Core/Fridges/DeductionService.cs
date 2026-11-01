@@ -1,6 +1,7 @@
 using System.Transactions;
 using Microsoft.EntityFrameworkCore;
 using RecipesList.Core.Common;
+using RecipesList.Core.Quantities;
 using RecipesList.Core.Recipes;
 using RecipesList.Core.Visibility;
 
@@ -217,6 +218,10 @@ public sealed class DeductionService(
             if (line.Amount <= 0)
             {
                 errors.Add($"lines[{i}].amount", "out_of_range");
+            }
+            else if (line.Amount > AmountLimits.MaxBase)
+            {
+                errors.Add($"lines[{i}].amount", AmountLimits.TooLarge);
             }
 
             if (!seen.Add(line.ProductId))

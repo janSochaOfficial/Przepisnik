@@ -1767,7 +1767,7 @@ components:
     Page:
       name: page
       in: query
-      schema: { type: integer, minimum: 1, default: 1 }
+      schema: { type: integer, minimum: 1, maximum: 1000000, default: 1 }
     PageSize:
       name: pageSize
       in: query
@@ -1924,7 +1924,7 @@ components:
       type: object
       required: [value, unit]
       properties:
-        value: { type: number, exclusiveMinimum: 0 }
+        value: { type: number, exclusiveMinimum: 0, maximum: 1000000 }
         unit: { $ref: '#/components/schemas/Unit' }
         size:
           oneOf:
@@ -1985,7 +1985,7 @@ components:
           type: object
           required: [value, unit]
           properties:
-            value: { type: number, exclusiveMinimum: 0 }
+            value: { type: number, exclusiveMinimum: 0, maximum: 1000000 }
             unit: { $ref: '#/components/schemas/BuiltInUnit' }
           additionalProperties: false
       additionalProperties: false
@@ -2027,7 +2027,7 @@ components:
       type: object
       required: [value, unit]
       properties:
-        value: { type: number, exclusiveMinimum: 0 }
+        value: { type: number, exclusiveMinimum: 0, maximum: 1000000 }
         unit: { $ref: '#/components/schemas/BuiltInUnit' }
         size:
           oneOf:
@@ -2186,9 +2186,9 @@ components:
         displayClass: { $ref: '#/components/schemas/DisplayClass' }
         hasSizes: { type: boolean }
         allowHalf: { type: boolean }
-        gramsPerMl: { type: [number, 'null'], exclusiveMinimum: 0 }
-        gramsPerPiece: { type: [number, 'null'], exclusiveMinimum: 0 }
-        defaultPackageAmount: { type: [number, 'null'], exclusiveMinimum: 0 }
+        gramsPerMl: { type: [number, 'null'], exclusiveMinimum: 0, maximum: 1000000 }
+        gramsPerPiece: { type: [number, 'null'], exclusiveMinimum: 0, maximum: 1000000 }
+        defaultPackageAmount: { type: [number, 'null'], exclusiveMinimum: 0, maximum: 1000000 }
         pieceForms:
           oneOf:
             - $ref: '#/components/schemas/PluralForms'
@@ -3025,7 +3025,7 @@ components:
       required: [productId, packageAmount, remainingPercent]
       properties:
         productId: { $ref: '#/components/schemas/Uuid' }
-        packageAmount: { type: number, exclusiveMinimum: 0 }
+        packageAmount: { type: number, exclusiveMinimum: 0, maximum: 1000000 }
         remainingPercent: { type: number, minimum: 0, maximum: 100 }
         note: { type: [string, 'null'], maxLength: 300 }
     FridgeItemBulkWrite:
@@ -3067,7 +3067,7 @@ components:
       required: [productId, amount]
       properties:
         productId: { $ref: '#/components/schemas/Uuid' }
-        amount: { type: number, exclusiveMinimum: 0 }
+        amount: { type: number, exclusiveMinimum: 0, maximum: 1000000000000000 }
       additionalProperties: false
     DeductionResult:
       type: object
@@ -3136,7 +3136,7 @@ components:
             - $ref: '#/components/schemas/Uuid'
             - type: 'null'
         text: { type: [string, 'null'], maxLength: 200 }
-        amount: { type: [number, 'null'], exclusiveMinimum: 0 }
+        amount: { type: [number, 'null'], exclusiveMinimum: 0, maximum: 1000000 }
         quantity:
           description: Exclusive with `amount`; only with a product.
           oneOf:
@@ -3168,6 +3168,7 @@ components:
           description: Sets a base amount and drops the chosen unit.
           type: [number, 'null']
           exclusiveMinimum: 0
+          maximum: 1000000
         clearAmount:
           description: True removes the amount and the unit.
           type: [boolean, 'null']
@@ -3264,14 +3265,14 @@ components:
           description: Null for a unit for every product.
           type: [string, 'null']
         measureKind: { $ref: '#/components/schemas/MeasureKind' }
-        amount: { type: number, exclusiveMinimum: 0 }
+        amount: { type: number, exclusiveMinimum: 0, maximum: 1000000000000000 }
       additionalProperties: false
     ExportQuantity:
       description: '`Quantity` with `customUnitKey` (a key of `customUnits`, required iff `unit` is `custom`) instead of `customUnitId`.'
       type: object
       required: [value, unit]
       properties:
-        value: { type: number, exclusiveMinimum: 0 }
+        value: { type: number, exclusiveMinimum: 0, maximum: 1000000 }
         unit: { $ref: '#/components/schemas/Unit' }
         size:
           oneOf:

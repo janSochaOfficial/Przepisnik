@@ -20,9 +20,6 @@ internal sealed record FavoriteItemDto(
 /// <summary>Favourites (♥) for recipes and variants (API.md §4, §5, §5.3).</summary>
 internal static class FavoritesFeature
 {
-    private const int DefaultPageSize = 20;
-    private const int MaxPageSize = 100;
-
     public static IServiceCollection AddFavorites(this IServiceCollection services)
     {
         services.AddScoped<IFavoriteService, FavoriteService>();
@@ -83,24 +80,7 @@ internal static class FavoritesFeature
         ICurrentUser currentUser,
         CancellationToken ct)
     {
-        var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
-        if (page is < 1)
-        {
-            errors["page"] = ["out_of_range"];
-        }
-
-        if (pageSize is < 1 or > MaxPageSize)
-        {
-            errors["pageSize"] = ["out_of_range"];
-        }
-
-        if (errors.Count > 0)
-        {
-            throw new DomainValidationException(ErrorCodes.ValidationFailed, errors);
-        }
-
-        var pageNumber = page ?? 1;
-        var size = pageSize ?? DefaultPageSize;
+        var (pageNumber, size) = Paging.Validate(page, pageSize);
         var keys = await service.ListAsync(pageNumber, size, ct);
         if (keys.Items.Count == 0)
         {

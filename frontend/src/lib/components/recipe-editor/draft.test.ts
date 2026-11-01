@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { t } from '$lib/i18n';
 import type { CustomUnitRef, ProductRef } from '$lib/domain/types';
 import {
 	compatibleUnits,
@@ -187,6 +188,14 @@ describe('mapServerErrors', () => {
 			{ ingredients: [0, 2], prepSteps: [], instructionSteps: [] }
 		);
 		expect(Object.keys(out).sort()).toEqual(['ingredients[2].quantity', 'title']);
+	});
+
+	it('shows a too_large quantity on the quantity field of its row', () => {
+		const out = mapServerErrors(
+			{ 'ingredients[0].quantity.value': ['too_large'] },
+			{ ingredients: [4], prepSteps: [], instructionSteps: [] }
+		);
+		expect(out).toEqual({ 'ingredients[4].quantity': t.recipes.fieldErrors.too_large });
 	});
 
 	it('collapses block paths onto the step', () => {

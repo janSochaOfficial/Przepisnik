@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { MAX_AMOUNT } from '$lib/domain/limits';
 	import { untrack } from 'svelte';
 	import { ApiError, createApi, unwrap } from '$lib/api/client';
 	import type { components } from '$lib/api/schema';
@@ -145,6 +146,7 @@
 			hint={np.gramsPerMlHint}
 			bind:value={gramsPerMl}
 			min={0}
+			max={MAX_AMOUNT}
 			optional
 			suffix="g/ml"
 		/>
@@ -153,6 +155,7 @@
 			hint={np.gramsPerPieceHint}
 			bind:value={gramsPerPiece}
 			min={0}
+			max={MAX_AMOUNT}
 			optional
 			suffix="g"
 		/>
@@ -164,6 +167,7 @@
 			label={np.defaultPackageAmount}
 			bind:value={defaultPackageAmount}
 			min={0}
+			max={MAX_AMOUNT}
 			optional
 			suffix={kind === 'mass' ? 'g' : kind === 'volume' ? 'ml' : undefined}
 		/>

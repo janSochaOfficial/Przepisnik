@@ -305,6 +305,7 @@ export const recipes = {
 		required: 'To pole jest wymagane.',
 		too_long: 'Tekst jest za długi.',
 		out_of_range: 'Wartość spoza dozwolonego zakresu.',
+		too_large: 'Ta wartość jest za duża (najwyżej 1 000 000).',
 		minutesRange: 'Podaj liczbę minut od 0 do 2880.',
 		servingsRange: 'Podaj liczbę porcji od 1 do 100.',
 		productRequired: 'Wybierz produkt.',

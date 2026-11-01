@@ -1,4 +1,5 @@
 using RecipesList.Core.Common;
+using RecipesList.Core.Quantities;
 using RecipesList.Core.Recipes;
 
 namespace RecipesList.Core.Catalog;
@@ -118,6 +119,10 @@ public static class ProductRules
         if (value is <= 0)
         {
             errors.Add(path, "must_be_positive");
+        }
+        else if (value is { } amount && AmountLimits.IsTooLarge(amount))
+        {
+            errors.Add(path, AmountLimits.TooLarge);
         }
     }
 

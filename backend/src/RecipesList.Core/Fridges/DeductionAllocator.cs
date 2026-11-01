@@ -1,3 +1,5 @@
+using RecipesList.Core.Quantities;
+
 namespace RecipesList.Core.Fridges;
 
 /// <summary>One package of the product being deducted, as the allocator sees it.</summary>
@@ -66,5 +68,12 @@ public static class DeductionAllocator
         return new AllocationResult(amount, amount - shortfall, shortfall, changes);
     }
 
-    private static decimal Available(AllocatorItem item) => item.PackageAmount * item.RemainingPercent / 100m;
+    /// <summary>
+    /// <c>packageAmount * remainingPercent / 100</c>. A package above the amount limit (an old row, D-51) is divided
+    /// first, because multiplying it by up to 100 could overflow <see cref="decimal"/>.
+    /// </summary>
+    public static decimal Remaining(decimal packageAmount, decimal remainingPercent) =>
+        packageAmount > AmountLimits.MaxEntered ? packageAmount / 100m * remainingPercent : packageAmount * remainingPercent / 100m;
+
+    private static decimal Available(AllocatorItem item) => Remaining(item.PackageAmount, item.RemainingPercent);
 }

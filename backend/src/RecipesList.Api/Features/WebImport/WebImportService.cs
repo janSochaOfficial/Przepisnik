@@ -79,7 +79,7 @@ internal sealed class WebImportService(
     // isn't taken for two tomatoes. A quantity the product can't convert to is dropped; rawText keeps the amount.
     private Quantity? QuantityFor(ParsedIngredient line, Product? product)
     {
-        if (line.Value is not { } value)
+        if (line.Value is not { } value || AmountLimits.IsTooLarge(value))
         {
             return null;
         }
