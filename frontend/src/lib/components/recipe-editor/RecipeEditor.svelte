@@ -47,6 +47,8 @@
 		submitLabel?: string;
 		/** Shows the visibility choice (new recipes only). */
 		visibility?: Visibility | null;
+		/** Locks the visibility choice, with this as the reason (a recipe imported from a page, PROJECT §4.8). */
+		visibilityLockReason?: string;
 		/** Set to false right before navigating away after a successful save. */
 		guard?: boolean;
 		/** Rendered above the form, e.g. the "variants will be deleted" banner. */
@@ -63,6 +65,7 @@
 		cancelHref,
 		submitLabel = t.recipes.editor.save,
 		visibility = $bindable(null),
+		visibilityLockReason,
 		guard = $bindable(true),
 		banner
 	}: Props = $props();
@@ -209,7 +212,11 @@
 			suggestions={utensilSuggestions.map((s) => s.name)}
 		/>
 		{#if visibility !== null}
-			<VisibilitySelect bind:value={visibility} />
+			<VisibilitySelect
+				bind:value={visibility}
+				disabled={visibilityLockReason !== undefined}
+				hint={visibilityLockReason}
+			/>
 		{/if}
 	</section>
 

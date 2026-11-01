@@ -20,6 +20,8 @@
 		error?: string | null;
 		hideLabel?: boolean;
 		confirmNew?: boolean;
+		/** Text the field starts with when no product is set; leaving the field then asks as usual. */
+		initialText?: string;
 		onValueChange?: (product: ProductRef | null) => void;
 	};
 
@@ -29,6 +31,7 @@
 		error = null,
 		hideLabel = false,
 		confirmNew = false,
+		initialText = '',
 		onValueChange
 	}: Props = $props();
 
@@ -113,6 +116,7 @@
 	{search}
 	bind:value={option}
 	placeholder={t.recipes.ingredients.productPlaceholder}
+	initialQuery={initialText}
 	onValueChange={handleChange}
 	onCreate={(query) => {
 		draftName = query;
