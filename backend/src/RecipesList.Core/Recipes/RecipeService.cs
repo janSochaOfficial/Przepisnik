@@ -471,7 +471,8 @@ public sealed class RecipeService(
         return new References(products, units, tagIds, utensilIds);
     }
 
-    // Images may be referenced by their uploader, or when the recipe already references them (API.md §3).
+    // A recipe may use the photos its author can read (D-52, API.md §3). Ones the recipe already uses need no query:
+    // only the author gets here, and they can read everything their own recipe shows.
     private async Task CheckImagesAsync(Recipe recipe, RecipeWriteInput input, ValidationErrors errors, Guid me, CancellationToken ct)
     {
         var references = new List<(string Path, Guid ImageId)>();
@@ -502,10 +503,7 @@ public sealed class RecipeService(
             return;
         }
 
-        var ids = references.Select(r => r.ImageId).Distinct().ToList();
-        var owned = await db.Images.Where(i => ids.Contains(i.Id) && i.OwnerId == me).Select(i => i.Id).ToListAsync(ct);
-        var allowed = owned.ToHashSet();
-
+        var allowed = new HashSet<Guid>();
         if (recipe.CoverImageId is { } currentCover)
         {
             allowed.Add(currentCover);
@@ -515,6 +513,9 @@ public sealed class RecipeService(
         {
             allowed.Add(block.ImageId);
         }
+
+        var candidates = references.Select(r => r.ImageId).Where(id => !allowed.Contains(id)).Distinct().ToList();
+        allowed.UnionWith(await rules.ReadableImageIdsAsync(me, candidates, ct));
 
         foreach (var (path, imageId) in references.Where(r => !allowed.Contains(r.ImageId)))
         {
