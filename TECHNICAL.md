@@ -130,7 +130,9 @@ RecipesList.Infrastructure/Persistence/Configurations/RecipeConfiguration.cs
 ### 3.7 Images
 - `IImageStorage` with a `LocalDiskImageStorage` implementation at `Storage__ImagesPath` (Docker volume). Files are `{id}.webp` and `{id}_thumb.webp`.
 - On upload: validate magic bytes (JPEG, PNG or WebP only), size ≤ 10 MB, decode with SkiaSharp, apply EXIF orientation, resize to ≤ 1600 px and 400 px, encode as WebP at quality 82. Metadata is dropped by re-encoding.
-- `GET /api/v1/images/{id}` is served with `Cache-Control: public, max-age=31536000, immutable`. Images require authentication (the cookie is sent same-origin).
+- `GET /api/v1/images/{id}` requires authentication (the cookie is sent same-origin) and a read check (PROJECT D-52): the caller uploaded the photo, or a recipe or variant they can see uses it. Otherwise it answers 404 `image.not_found`, the same as an id that doesn't exist. The check is `VisibilityRules.CanReadImageAsync`, one SQL query composed from `VisibleRecipes` and `VisibleVariants`; it looks at the same references as the orphan cleaner (recipe cover, recipe step blocks, variant step ops), so a new kind of reference belongs in both. The jsonb lookups are parameterized containment queries (`@>`) that a GIN `jsonb_path_ops` index can serve.
+- Responses carry `Cache-Control: private, max-age=86400`: browsers keep a photo for a day, shared caches not at all.
+- A recipe or variant write may only reference photos its author can read (`VisibilityRules.ReadableImageIdsAsync`), otherwise 400 `image.not_owned`. Without this, referencing someone's id from your own recipe would grant access to it.
 - A background service (`PeriodicTimer`, hourly) deletes images that are not referenced and are older than 24 h.
 
 ### 3.8 Configuration
