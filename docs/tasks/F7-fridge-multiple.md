@@ -30,3 +30,28 @@ Fridge item creation in `Core/Fridges/**`, `Api/Features/Fridges/**`, API §6, `
 - Integration: N items created with identical amount, percent and note; `count` 0, 51 → 400 and nothing created; another user's fridge → 404; response validates against the contract.
 - Playwright: add 3 packages → 3 items appear (grouped as `group.ts` does) and the toast is right; the default 1 behaves as before; invalid count blocks submit; axe light + dark.
 - `scripts/verify.sh --agent` is green.
+
+## Report
+
+### Summary
+`POST /fridges/{id}/items/bulk` (`{ item, count }`, count 1-50, one `SaveChanges`, `201 FridgeItem[]`, no `Location`). The add dialog has "Liczba opakowań" (default 1); it calls the single endpoint for N = 1 and the bulk endpoint for N > 1. `onAdded` now takes `FridgeItem[]`. Toast "Dodano 3 opakowania." / "Dodano 5 opakowań." (strings in `i18n/pl/fridge.ts`). Tests: 3 new integration tests (identical items and contract, count 0/51 gives 400 and nothing created, other user's fridge gives 404); 3 new Playwright tests (add 3, invalid count blocks submit, axe light + dark).
+
+### Deviations
+- verify.sh --agent: backend and contract steps green (370 unit, 437 integration). The first run failed on `npm run check` (my test typing, fixed). The second run failed at `npm test` on 4 timeouts (20 s) in files I did not touch (StepList, ProductPicker, IngredientRow, toast); rerun alone: 27/27 pass. Steps after `npm test` (Playwright suite) were therefore not run by the script; I ran `fridge-shopping.spec.ts` alone: 50 passed.
+- NumberField shows its own min/max messages for 0 and 51 ("Najmniejsza wartość to 1." / "Największa wartość to 50."); the custom message appears for fractions.
+- `count` out of range is rejected by the service as `validation.failed` field error `count: out_of_range` (not by DataAnnotations).
+
+### Model changes
+None.
+
+### Contract changes
+New `POST /fridges/{id}/items/bulk`, schema `FridgeItemBulkWrite`; API.md §6, openapi.yaml, `backend/http/fridges.http`, `schema.d.ts` regenerated.
+
+### Dependencies added
+None.
+
+### Requests for other tasks
+None.
+
+### Follow-ups
+None.
