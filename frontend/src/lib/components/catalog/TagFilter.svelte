@@ -16,8 +16,8 @@
 	} from './tag-rows';
 
 	/**
-	 * The tag filter on Przepisy (PROJECT §3.1, D-44). Shows 1 row on desktop and 2 on mobile; "Pokaż więcej" adds
-	 * 2 or 4 rows, and "Pokaż mniej" collapses it again. Rows come from the rendered chips, not from a chip count.
+	 * The tag filter on Przepisy (PROJECT §3.1, D-44). Shows 1 row on desktop and 2 on mobile; the show-more button adds
+	 * 2 or 4 rows, and the show-less button collapses it again. Rows come from the rendered chips, not from a chip count.
 	 *
 	 * `tags` must be loaded before the component mounts (the page mounts it once the tags are in).
 	 */
@@ -34,7 +34,7 @@
 	const desktopQuery = typeof window === 'undefined' ? undefined : window.matchMedia(DESKTOP_QUERY);
 
 	let desktop = $state(desktopQuery?.matches ?? false);
-	/** Presses of "Pokaż więcej" since the filter was last collapsed. */
+	/** Presses of the show-more button since the filter was last collapsed. */
 	let presses = $state(0);
 	/** The tag order as the user last saw it on a collapse or load (ids). */
 	let order = $state.raw<string[]>([]);

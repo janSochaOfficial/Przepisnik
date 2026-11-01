@@ -4,17 +4,17 @@
 /** The `md` breakpoint (768 px): below it the filter is "mobile". */
 export const DESKTOP_QUERY = '(min-width: 768px)';
 
-/** Rows shown before the user presses "Pokaż więcej": 1 on desktop, 2 on mobile. */
+/** Rows shown before the user presses show-more: 1 on desktop, 2 on mobile. */
 export function baseRows(desktop: boolean): number {
 	return desktop ? 1 : 2;
 }
 
-/** Rows added by each press of "Pokaż więcej": 2 on desktop, 4 on mobile. */
+/** Rows added by each press of show-more: 2 on desktop, 4 on mobile. */
 export function rowStep(desktop: boolean): number {
 	return desktop ? 2 : 4;
 }
 
-/** Rows visible after `presses` presses of "Pokaż więcej" (0 = collapsed). */
+/** Rows visible after `presses` presses of show-more (0 = collapsed). */
 export function rowLimit(desktop: boolean, presses: number): number {
 	return baseRows(desktop) + presses * rowStep(desktop);
 }
