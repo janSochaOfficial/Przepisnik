@@ -83,6 +83,64 @@ test.describe('the fridge', () => {
 		await expect(page.getByRole('button', { name: 'smietanka' })).toBeVisible();
 	});
 
+	test('adds several packages at once', async ({ page }) => {
+		const api = await mockApi(page, base());
+		await page.goto(`/lodowka/${fridgeId}`);
+		await page.getByRole('button', { name: 'Dodaj produkt' }).click();
+		const add = page.getByRole('dialog', { name: 'Dodaj do lodówki' });
+		await add.getByLabel('Produkt').fill('mleko');
+		await page.getByRole('option', { name: /mleko/ }).click();
+		await add.getByLabel('Opakowanie').fill('1000');
+		await expect(add.getByLabel('Liczba opakowań')).toHaveValue('1');
+		await add.getByLabel('Liczba opakowań').fill('3');
+		await add.getByRole('button', { name: 'Dodaj do lodówki' }).click();
+		await expect(page.getByText('Dodano 3 opakowania.')).toBeVisible();
+		await expect(page.getByRole('button', { name: 'mleko' })).toHaveCount(3);
+		expect(api.calls.find((c) => c.key.endsWith('/items/bulk'))!.json).toMatchObject({
+			count: 3,
+			item: { packageAmount: 1000, remainingPercent: 100 }
+		});
+	});
+
+	test('blocks an invalid package count', async ({ page }) => {
+		const api = await mockApi(page, base());
+		await page.goto(`/lodowka/${fridgeId}`);
+		await page.getByRole('button', { name: 'Dodaj produkt' }).click();
+		const add = page.getByRole('dialog', { name: 'Dodaj do lodówki' });
+		await add.getByLabel('Produkt').fill('mleko');
+		await page.getByRole('option', { name: /mleko/ }).click();
+		await add.getByLabel('Opakowanie').fill('1000');
+		for (const [bad, message] of <[string, string][]>[
+			['0', 'Najmniejsza wartość to 1.'],
+			['51', 'Największa wartość to 50.'],
+			['1,5', 'Podaj liczbę całkowitą od 1 do 50.']
+		]) {
+			await add.getByLabel('Liczba opakowań').fill(bad);
+			await add.getByRole('button', { name: 'Dodaj do lodówki' }).click();
+			await expect(add.getByText(message)).toBeVisible();
+		}
+		expect(api.calls.filter((c) => c.key.startsWith('POST') && c.key.includes('/items'))).toEqual(
+			[]
+		);
+	});
+
+	test('the add dialog has no axe violations', async ({ page }) => {
+		await mockApi(page, base());
+		await page.goto(`/lodowka/${fridgeId}`);
+		await page.getByRole('button', { name: 'Dodaj produkt' }).click();
+		await expect(page.getByLabel('Liczba opakowań')).toBeVisible();
+		for (const scheme of ['light', 'dark'] as const) {
+			await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+			await page.evaluate(() => document.fonts.ready);
+			const result = await new AxeBuilder({ page })
+				.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+				.analyze();
+			expect(
+				result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' '))}`)
+			).toEqual([]);
+		}
+	});
+
 	test('counts pieces for count products', async ({ page }) => {
 		const api = await mockApi(page, {
 			...signedIn,

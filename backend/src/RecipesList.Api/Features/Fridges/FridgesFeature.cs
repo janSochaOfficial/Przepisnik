@@ -136,6 +136,16 @@ internal static class FridgesFeature
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound);
 
+        api.MapPost("/fridges/{id:guid}/items/bulk", async Task<Created<FridgeItemDto[]>> (Guid id, FridgeItemBulkRequest request, IFridgeItemService items, CancellationToken ct) =>
+            {
+                var created = await items.CreateManyAsync(id, request.Item.ToInput(), request.Count, ct);
+                return TypedResults.Created((string?)null, created.Select(FridgeItemDto.From).ToArray());
+            })
+            .WithName("CreateFridgeItemsBulk")
+            .WithSummary("Add several identical packages to a fridge")
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
         api.MapPut("/fridges/{id:guid}/items/{itemId:guid}", async Task<Results<Ok<FridgeItemDto>, NoContent>> (
                 Guid id, Guid itemId, FridgeItemUpdateRequest request, IFridgeItemService items, CancellationToken ct) =>
                 await items.UpdateAsync(id, itemId, request.ToInput(), request.Version, ct) is { } updated

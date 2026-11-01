@@ -83,8 +83,8 @@
 		void goto(resolve('/lodowka/[id]', { id }));
 	}
 
-	function added(item: FridgeItem) {
-		items = [...items, item];
+	function added(created: FridgeItem[]) {
+		items = [...items, ...created];
 		void refreshSummary();
 	}
 

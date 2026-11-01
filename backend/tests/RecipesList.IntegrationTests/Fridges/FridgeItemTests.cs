@@ -42,6 +42,62 @@ public sealed class FridgeItemTests(ApiFactory factory) : FridgeTestBase(factory
     }
 
     [Fact]
+    public async Task BulkCreate_CreatesIdenticalItems()
+    {
+        using var anna = await LoginAsync("anna");
+        var fridgeId = await DefaultFridgeAsync(anna);
+
+        var response = await anna.PostJsonAsync($"/api/v1/fridges/{fridgeId}/items/bulk",
+            new { item = new { productId = Milk, packageAmount = 1000, remainingPercent = 80, note = "x" }, count = 3 });
+        var created = await ApiClient.ReadJsonAsync(response);
+        response.StatusCode.ShouldBe(HttpStatusCode.Created, created.ToString());
+        foreach (var element in created.EnumerateArray())
+        {
+            ContractAssert.MatchesSchema(element, "FridgeItem");
+        }
+
+
+        response.Headers.Location.ShouldBeNull();
+        created.GetArrayLength().ShouldBe(3);
+        created.EnumerateArray().Select(i => i.GetProperty("id").GetGuid()).Distinct().Count().ShouldBe(3);
+        created.EnumerateArray().ShouldAllBe(i => i.GetProperty("remainingPercent").GetDecimal() == 80m
+            && i.GetProperty("packageAmount").GetDecimal() == 1000m && i.GetProperty("note").GetString() == "x");
+        (await ItemsAsync(anna, fridgeId)).GetArrayLength().ShouldBe(3);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(51)]
+    public async Task BulkCreate_CountOutOfRange_Returns400AndCreatesNothing(int count)
+    {
+        using var anna = await LoginAsync("anna");
+        var fridgeId = await DefaultFridgeAsync(anna);
+
+        var problem = await ContractAssert.IsProblemAsync(
+            await anna.PostJsonAsync($"/api/v1/fridges/{fridgeId}/items/bulk",
+                new { item = new { productId = Milk, packageAmount = 1000, remainingPercent = 100 }, count }),
+            HttpStatusCode.BadRequest,
+            "validation.failed");
+
+        problem.GetProperty("errors").GetProperty("count")[0].GetString().ShouldBe("out_of_range");
+        (await ItemsAsync(anna, fridgeId)).GetArrayLength().ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task BulkCreate_OtherUsersFridge_Returns404()
+    {
+        using var anna = await LoginAsync("anna");
+        using var bob = await LoginAsync("bob");
+        var fridgeId = await DefaultFridgeAsync(anna);
+
+        await ContractAssert.IsProblemAsync(
+            await bob.PostJsonAsync($"/api/v1/fridges/{fridgeId}/items/bulk",
+                new { item = new { productId = Milk, packageAmount = 1000, remainingPercent = 100 }, count = 2 }),
+            HttpStatusCode.NotFound,
+            "fridge.not_found");
+    }
+
+    [Fact]
     public async Task ListItems_OrdersByCategoryThenNameThenMostUsed()
     {
         using var anna = await LoginAsync("anna");
