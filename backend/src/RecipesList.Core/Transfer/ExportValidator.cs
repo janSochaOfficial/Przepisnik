@@ -129,6 +129,10 @@ public static class ExportValidator
             {
                 fail($"customUnits[{i}].amount", "out_of_range");
             }
+            else if (unit.Amount > AmountLimits.MaxBase)
+            {
+                fail($"customUnits[{i}].amount", AmountLimits.TooLarge);
+            }
 
             if (unit.ProductKey is { } productKey && !productKeys.Contains(productKey))
             {
@@ -307,6 +311,11 @@ public static class ExportValidator
         if (quantity is null)
         {
             return;
+        }
+
+        if (AmountLimits.IsTooLarge(quantity.Value))
+        {
+            fail($"{path}.value", AmountLimits.TooLarge);
         }
 
         if (quantity.Unit == Unit.Custom)

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using RecipesList.Core.Common;
+using RecipesList.Core.Quantities;
 using RecipesList.Core.Recipes;
 
 namespace RecipesList.Core.Fridges;
@@ -144,6 +145,10 @@ public sealed class FridgeItemService(IAppDbContext db, ICurrentUser currentUser
         if (input.PackageAmount <= 0)
         {
             errors.Add("packageAmount", "out_of_range");
+        }
+        else if (AmountLimits.IsTooLarge(input.PackageAmount))
+        {
+            errors.Add("packageAmount", AmountLimits.TooLarge);
         }
 
         var percent = Math.Round(input.RemainingPercent, DeductionAllocator.PercentDecimals, MidpointRounding.AwayFromZero);

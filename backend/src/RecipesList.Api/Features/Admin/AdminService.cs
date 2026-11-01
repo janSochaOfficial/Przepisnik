@@ -23,7 +23,7 @@ internal sealed class AdminService(IAppDbContext db)
         var total = await users.CountAsync(ct);
         var items = await users
             .OrderBy(u => u.NormalizedNickname)
-            .Skip((page - 1) * pageSize)
+            .Skip(Paging.Offset(page, pageSize))
             .Take(pageSize)
             .ToListAsync(ct);
         return new PagedDto<AdminUserDto>([.. items.Select(AdminUserDto.From)], page, pageSize, total);
@@ -63,7 +63,7 @@ internal sealed class AdminService(IAppDbContext db)
         var rows = await units
             .OrderBy(u => u.NormalizedName)
             .ThenBy(u => u.Id)
-            .Skip((page - 1) * pageSize)
+            .Skip(Paging.Offset(page, pageSize))
             .Take(pageSize)
             .Select(u => new { Unit = u, ProductName = db.Products.Where(p => p.Id == u.ProductId).Select(p => p.Name).FirstOrDefault() })
             .ToListAsync(ct);

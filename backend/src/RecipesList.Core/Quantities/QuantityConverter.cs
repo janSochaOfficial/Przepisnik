@@ -63,6 +63,19 @@ public sealed class QuantityConverter : IQuantityConverter
             return null;
         }
 
+        // Entered values are limited (D-51), but product data and old rows are not: a conversion never throws.
+        try
+        {
+            return Convert(q, product, customUnit);
+        }
+        catch (OverflowException)
+        {
+            return null;
+        }
+    }
+
+    private static decimal? Convert(Quantity q, Product product, CustomUnit? customUnit)
+    {
         (MeasureKind Kind, decimal Amount)? native;
         if (q.Unit == Unit.Custom)
         {
@@ -83,7 +96,7 @@ public sealed class QuantityConverter : IQuantityConverter
         }
 
         var converted = ConvertKind(n.Amount, n.Kind, product.MeasureKind, product);
-        return converted is null ? null : RoundBase(converted.Value);
+        return converted is { } amount && Math.Abs(amount) <= AmountLimits.MaxBase ? RoundBase(amount) : null;
     }
 
     /// <summary>Rounds a base amount to <see cref="QuantityConstants.BaseAmountDecimals"/>, half away from zero.</summary>

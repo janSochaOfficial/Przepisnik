@@ -23,9 +23,6 @@ internal sealed record RecipeListQuery(
 /// </summary>
 internal sealed class RecipeQueries(IAppDbContext db, VisibilityRules visibility, ICurrentUser currentUser)
 {
-    public const int MaxPageSize = 100;
-    public const int DefaultPageSize = 20;
-
     public async Task<PagedDto<RecipeSummaryDto>> ListAsync(RecipeListQuery query, CancellationToken ct)
     {
         var me = currentUser.Id;
@@ -61,7 +58,7 @@ internal sealed class RecipeQueries(IAppDbContext db, VisibilityRules visibility
 
         var total = await recipes.CountAsync(ct);
         var items = await SummarizeAsync(
-            ordered.Skip((query.Page - 1) * query.PageSize).Take(query.PageSize), ct);
+            ordered.Skip(Paging.Offset(query.Page, query.PageSize)).Take(query.PageSize), ct);
 
         return new PagedDto<RecipeSummaryDto>(items, query.Page, query.PageSize, total);
     }

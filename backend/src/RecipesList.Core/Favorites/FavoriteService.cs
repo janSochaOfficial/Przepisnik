@@ -108,7 +108,7 @@ public sealed class FavoriteService(IAppDbContext db, VisibilityRules visibility
         var total = await all.CountAsync(ct);
         var rows = await all
             .OrderByDescending(k => k.At).ThenByDescending(k => k.ItemId)
-            .Skip((page - 1) * pageSize).Take(pageSize)
+            .Skip(Paging.Offset(page, pageSize)).Take(pageSize)
             .AsNoTracking()
             .ToListAsync(ct);
 

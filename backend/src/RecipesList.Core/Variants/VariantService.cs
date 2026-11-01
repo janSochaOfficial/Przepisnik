@@ -76,7 +76,7 @@ public sealed class VariantService(
         var total = await mine.CountAsync(ct);
         var rows = await mine
             .OrderByDescending(v => v.CreatedAt).ThenByDescending(v => v.Id)
-            .Skip((page - 1) * pageSize).Take(pageSize)
+            .Skip(Paging.Offset(page, pageSize)).Take(pageSize)
             .ToSummaryRows(db, visibility.VisibleRecipes(userId), userId)
             .AsNoTracking()
             .ToListAsync(ct);
@@ -434,6 +434,12 @@ public sealed class VariantService(
                 {
                     errors[$"{path}.quantity"] = [ErrorCodes.QuantityInvalid];
                     code = code == ErrorCodes.ValidationFailed ? ErrorCodes.QuantityInvalid : code;
+                    continue;
+                }
+
+                if (quantity.IsTooLarge)
+                {
+                    errors[$"{path}.quantity.value"] = [AmountLimits.TooLarge];
                     continue;
                 }
 

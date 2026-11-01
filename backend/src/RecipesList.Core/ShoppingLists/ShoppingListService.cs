@@ -127,9 +127,9 @@ public sealed class ShoppingListService(
             ShoppingListItem target;
             if (input.ProductId is { } productId)
             {
-                if (byProduct.TryGetValue(productId, out var existing))
+                if (byProduct.TryGetValue(productId, out var existing)
+                    && TryMerge(existing, amounts[n], input.Quantity, products[productId], allUnits))
                 {
-                    Merge(existing, amounts[n], input.Quantity, products[productId], allUnits);
                     target = existing;
                 }
                 else
@@ -177,6 +177,10 @@ public sealed class ShoppingListService(
             else if (patch.Amount is <= 0)
             {
                 errors.Add("amount", "out_of_range");
+            }
+            else if (patch.Amount is { } patchAmount && AmountLimits.IsTooLarge(patchAmount))
+            {
+                errors.Add("amount", AmountLimits.TooLarge);
             }
             else if (patch.Quantity is { } quantity)
             {
@@ -275,9 +279,10 @@ public sealed class ShoppingListService(
             if (moveToFridge && item.Product is { } product)
             {
                 var package = item.Amount ?? product.DefaultPackageAmount;
-                if (package is not > 0)
+                if (package is not > 0 || AmountLimits.IsTooLarge(package.Value))
                 {
-                    // Nothing to size the package with: keep the entry so the user can add an amount.
+                    // Nothing to size the package with, or an amount above the package limit (D-51; a kilogram
+                    // quantity in base grams, or an old row): keep the entry so the user can fix the amount.
                     continue;
                 }
 
@@ -374,6 +379,10 @@ public sealed class ShoppingListService(
             {
                 errors.Add($"{path}.amount", "out_of_range");
             }
+            else if (input.Amount is { } amount && AmountLimits.IsTooLarge(amount))
+            {
+                errors.Add($"{path}.amount", AmountLimits.TooLarge);
+            }
 
             return input.Amount;
         }
@@ -398,6 +407,10 @@ public sealed class ShoppingListService(
         {
             errors.Add(path, ErrorCodes.QuantityInvalid);
         }
+        else if (quantity.IsTooLarge)
+        {
+            errors.Add($"{path}.value", AmountLimits.TooLarge);
+        }
         else if (quantity.Unit == Unit.Custom && units.UnitOf(quantity) is null)
         {
             errors.Add(path, ErrorCodes.UnitNotFound);
@@ -417,24 +430,43 @@ public sealed class ShoppingListService(
 
     /// <summary>
     /// Adds an incoming amount to an open entry (PROJECT §10): the base amounts are summed; the entry keeps its unit, or
-    /// takes the incoming one when it had none, with the total expressed exactly in that unit (4 decimals).
+    /// takes the incoming one when it had none, with the total expressed exactly in that unit (4 decimals). When the
+    /// total would pass the amount limit (D-51) nothing is changed and false is returned: the caller keeps the incoming
+    /// amount as a separate entry rather than clamping it.
     /// </summary>
-    private void Merge(
+    private bool TryMerge(
         ShoppingListItem existing, decimal? amount, Quantity? incoming, Product product, IReadOnlyDictionary<Guid, CustomUnit> units)
     {
-        var total = Sum(existing.Amount, amount);
-        var unit = existing.Quantity ?? incoming;
-        existing.Amount = total;
-        if (unit is null || total is null)
+        decimal? total;
+        try
         {
-            existing.Quantity = null;
-            return;
+            total = Sum(existing.Amount, amount);
+        }
+        catch (OverflowException)
+        {
+            return false;
         }
 
-        var one = converter.ToBaseAmount(unit with { Value = 1m }, product, units.UnitOf(unit));
-        existing.Quantity = one is > 0
-            ? unit with { Value = Math.Round(total.Value / one.Value, QuantityConstants.BaseAmountDecimals, MidpointRounding.AwayFromZero) }
-            : null;
+        var unit = existing.Quantity ?? incoming;
+        Quantity? merged = null;
+        if (unit is not null && total is not null)
+        {
+            var one = converter.ToBaseAmount(unit with { Value = 1m }, product, units.UnitOf(unit));
+            if (one is > 0)
+            {
+                merged = unit with { Value = Math.Round(total.Value / one.Value, QuantityConstants.BaseAmountDecimals, MidpointRounding.AwayFromZero) };
+            }
+        }
+
+        // Without a unit the amount itself is what was entered.
+        if (merged is { IsTooLarge: true } || (merged is null && total is { } entered && AmountLimits.IsTooLarge(entered)))
+        {
+            return false;
+        }
+
+        existing.Amount = total;
+        existing.Quantity = merged;
+        return true;
     }
 
     /// <summary>
