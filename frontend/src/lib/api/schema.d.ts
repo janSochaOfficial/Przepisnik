@@ -1925,7 +1925,7 @@ export interface components {
 			id: components['schemas']['Uuid'];
 			undone: boolean;
 			createdAt: components['schemas']['DateTime'];
-			/** @description False when the request had no `recipeId`, when the 12-hour rule applied (D-43), and on an undo. */
+			/** @description False when the request had no `recipeId`, when the recipe is archived (D-56), when the 12-hour rule applied (D-43), and on an undo. */
 			cookCounted: boolean;
 			lines: components['schemas']['DeductionResultLine'][];
 		};
