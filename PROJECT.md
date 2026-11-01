@@ -33,10 +33,18 @@ Expiry dates, a direct Google Keep API, offline/PWA, languages other than Polish
 - Users sign in **only with Google**. (In Development there is also a dev-login form for test users, shown below the Google button when both are available; D-36.) On first login the user picks a **nickname** (unique, case-insensitive, 3–30 characters, letters/digits/`_`/`-`, Polish letters allowed).
 - The nickname is public. The Google email is stored but **never shown to other users**.
 - Sessions last 30 days and slide (renewed on use). The app has an explicit "Wyloguj" (log out).
-- **Admin** is a flag on the user, granted through configuration (`Admin__Emails`). Admins can edit and merge products in the shared catalog (§7.3).
+- **Admin** is a flag on the user, granted through configuration (`Admin__Emails`) or by another admin in the admin panel (§2.1). Admins can edit and merge products in the shared catalog (§7.3) and edit custom units (§5.6).
 - Per-user settings:
   - `liquidUnits`: `kitchen` (glasses, the default) or `metric` (ml). See §5.4.
   - `defaultFridgeId`: which fridge is selected first in deduction and shopping-list dialogs.
+
+### 2.1 Admin panel (D-46)
+- **Panel administratora** (`/admin`) exists only for admins; anyone else gets the normal "not found" page, and the API answers 403 `admin.required`. It is reached from a button on the **Profil** screen, not from the main navigation.
+- Tabs: **Użytkownicy**, **Produkty**, **Jednostki**. It is the UI for the admin endpoints:
+  - **Użytkownicy**: registered users (those who finished onboarding), searchable by nickname, showing the avatar, nickname and an **Administrator** mark. **"Nadaj uprawnienia administratora"** promotes a user after a confirmation. It takes effect immediately, without logging in again, and survives later logins. **There is no way to revoke admin in the UI.** Emails are not shown (§11).
+  - **Produkty**: search the catalog, edit a product (which verifies it, §7.1), and merge it into another product after a confirmation (§7.3).
+  - **Jednostki**: list and search all custom units, including the single-product ones, and edit them under the rules of §5.6.
+- On **Profil**, an admin sees the title **Administrator** directly under the profile picture and a **"Panel administratora"** button.
 
 ## 3. Navigation (Polish UI labels)
 
@@ -44,15 +52,19 @@ On mobile the bottom tab bar shows **Przepisy** · **Lodówka** · **Lista zakup
 
 | Screen | Polish label | Content |
 |---|---|---|
-| Recipe catalog | **Przepisy** | Every recipe I can see (§4.4). Search, tag filter, sub-tabs **Wszystkie / Moje przepisy / Moje warianty**. **Moje przepisy** is split into **Utworzone** (written by me) and **Ulubione** (my ♥ recipes and variants, §4.6) |
+| Recipe catalog | **Przepisy** | Every recipe I can see (§4.4). Search, tag filter (§3.1), sub-tabs **Wszystkie / Moje przepisy / Moje warianty**. **Moje przepisy** is split into **Utworzone** (written by me) and **Ulubione** (my ♥ recipes and variants, §4.6) |
 | Recipe view ("cook mode") | (recipe title) | Tabs **Przepis** (variant picker, scaling, servings, ingredients, prep, instructions, actions at the bottom) and **Warianty** (§6.7); the recipe's ♥ next to the title |
 | Recipe editor | **Nowy przepis / Edytuj przepis** | Full editor (§4), including the visibility setting; editing is restricted by §4.5 |
 | Variant editor | **Nowy wariant / Edytuj wariant** | Diff editor on top of the base recipe (§6) |
 | Fridge | **Lodówka** | Fridge switcher, items, members, invites (§8) |
 | Shopping list | **Lista zakupów** | List for the selected fridge, share/copy (§10) |
-| Profile | **Profil** | Nickname, unit setting, default fridge, log out, import recipe |
+| Profile | **Profil** | Nickname, unit setting, default fridge, log out, import recipe; for admins the Administrator title and a link to the panel (§2.1) |
+| Admin panel | **Panel administratora** | Users, products and custom units, admins only (§2.1) |
 
 "Moje przepisy → Utworzone" = recipes I wrote. "Moje przepisy → Ulubione" = recipes and variants I marked with ♥. "Moje warianty" = variants I created, on anyone's recipe. A variant card (in Ulubione or Moje warianty) links to its base recipe with that variant preselected.
+
+### 3.1 Tag filter on Przepisy (D-44)
+The tag filter is collapsed to **1 row on desktop and 2 rows on mobile** (below the `md` breakpoint, 768 px). When more tags exist, **"Pokaż więcej"** reveals **2 more rows on desktop, 4 more on mobile**, each time it is pressed. When everything is shown, the button becomes **"Pokaż mniej"**, which collapses the filter again. Rows are real rendered rows, so a resize recomputes them. Selected tags that would be hidden when the filter loads or collapses move to the front, so an active filter is always visible; toggling a tag never moves chips around.
 
 ## 4. Recipes
 
@@ -132,6 +144,16 @@ Because a base recipe can only change when it has no variants (or they are delet
   - **"Anuluj"**.
 
   The differences are computed against the match the same way the variant editor does (§6.2), aligning rows in order: ingredients by product, steps by text. Rows of the match that have no counterpart are removed in the variant, extra rows of the file are added, and row order is never changed (D-20).
+
+### 4.8 Importing from other websites (D-50)
+- The import dialog offers a second way in: **"Ze strony"**, a field for the address of a recipe page. The server fetches the page and reads its schema.org `Recipe` data (JSON-LD). A page without that data can't be imported, and the dialog says so.
+- The result opens in the **recipe editor** for review; nothing is saved until the user saves. Ingredient lines are parsed into an amount, a unit, a product and a note. A line whose product isn't recognised keeps its text for the user to resolve through the normal flow of §4.2, so the import never adds products to the shared catalog by itself. The page's main photo becomes the cover when it can be fetched; a failure there doesn't stop the import.
+- **Imported recipes are private until edited.** The first save creates a **private** recipe; the visibility setting is locked, and the editor explains why. Corrections made in that review don't count as an edit. Visibility can change only after the saved recipe has been **edited with a real change** to its content (title, description, cover, times, servings, tags, utensils, ingredients or steps). Saving without a change, or adding a variant, doesn't unlock it. Until then, "Zmień widoczność" explains the rule: **"Przepis zaimportowany ze strony pozostaje prywatny, dopóki go nie edytujesz."**
+- The recipe view shows **"Źródło: <host>"** linking to the page, also after edits.
+- **JSON export** keeps the source and the lock, so exporting and re-importing doesn't remove it. A file that is still locked can't be added as variants of an existing recipe (D-35); only "Importuj jako nowy przepis" is offered.
+
+### 4.9 Recipe PDF (D-45)
+The recipe view's top-right menu has **"Pobierz PDF"**, which downloads a `.pdf` file of the recipe **exactly as currently shown**: the shown variant or custom mix (named in the document), the current scaling and servings, and amounts formatted as on the screen, including the user's unit setting. The document has the title, the description, times, servings, utensils, ingredients (with notes and "opcjonalnie"), Przygotowanie and Wykonanie. **The only photo is the recipe's cover**; photos inside steps are left out, along with their captions. Text is real, selectable text, with Polish characters. If the cover can't be loaded, the PDF is still produced without it.
 
 ## 5. Quantities, units and scaling
 
@@ -312,7 +334,7 @@ Admins can edit any product and **merge** duplicates. A merge re-points every re
 - The percent is edited with a slider in steps of 5 %. For `count` products the UI edits whole pieces instead (e.g. 6 eggs → 4 left), and they are converted to percent.
 - The same product can appear several times (several packages).
 - An item that reaches 0 % is removed. Removals caused by a deduction can be undone (§9).
-- Adding an item: search the catalog (or create a product), then the package amount (defaults to the product's `defaultPackageAmount`), then the percent (defaults to 100).
+- Adding an item: search the catalog (or create a product), then the package amount (defaults to the product's `defaultPackageAmount`), then the percent (defaults to 100), then **how many such packages** (**"Liczba opakowań"**, 1–50, default 1; D-49). Several packages become that many separate items with the same amount, percent and note, added all together or not at all.
 
 ## 9. Deducting a cooked recipe from the fridge
 
@@ -347,6 +369,7 @@ Server rules (D-10):
 - Adding a product that is already on the list (unchecked) **sums the amounts** instead of creating a duplicate. The sum is computed in base units and shown in the existing item's unit (or the new one's, if the existing item has none).
 - **"Przenieś kupione do lodówki"** (move bought items to the fridge): checked catalog items become new fridge items (the package is the amount or the product default, at 100 %) and are removed from the list.
 - **"Usuń kupione"** removes checked items.
+- The item edit dialog has **"Usuń z listy"**, which removes that item whether or not it is checked, for product and free-text items alike (D-48).
 - **Exporting to Google Keep** (D-03): the official Keep API is not available to personal Gmail accounts, so:
   - **"Udostępnij"** (share) uses the **Web Share API** (the system share sheet on a phone, where Keep is offered). The text is a title line followed by one unchecked item per line.
   - **"Kopiuj"** (copy) puts the same text on the clipboard. Pasted into a Keep checklist note, each line becomes an item.
@@ -362,7 +385,7 @@ Server rules (D-10):
 - **Deployment**: runs locally first; ready for self-hosting with Docker Compose.
 
 ## 12. Out of scope for v1 (future candidates)
-Expiry dates and "use soon" highlighting · direct Google Keep / Google Tasks sync · "what can I cook from my fridge" · ratings and comments · offline/PWA · languages other than Polish · moderating the product catalog beyond admin merge.
+Expiry dates and "use soon" highlighting · direct Google Keep / Google Tasks sync · "what can I cook from my fridge" · ratings and comments · offline/PWA · languages other than Polish · moderating the product catalog beyond admin merge · revoking admin in the UI.
 
 ## 13. Decision log
 
@@ -411,3 +434,10 @@ Expiry dates and "use soon" highlighting · direct Google Keep / Google Tasks sy
 | D-41 | Variant authors get a ⋯ menu (edit, change visibility, delete with confirmation) on variant entries in the Warianty tab, Moje warianty and Ulubione; visibility changes alone, without re-sending the variant | user + assumption (where, confirmation, own endpoint) |
 | D-42 | Cook counts: a recipe total, plus separate counts for the base and each variant; the base counts only cooks without a variant (it used to get every cook) | user (fix) + assumption (total kept) |
 | D-43 | An "Ugotowane!" button records a cook without a fridge; a user's cooks of a recipe count at most once per 12 hours: the button is disabled (and the server answers 409), while a deduction still deducts and only warns that the count won't go up | user + assumption (per user per recipe, label, undo doesn't reset) |
+| D-44 | The Przepisy tag filter shows 1 row (desktop) or 2 rows (mobile); "Pokaż więcej" adds 2 / 4 rows; then "Pokaż mniej". Selected tags that would be hidden move to the front | user (rows) + assumption (`md` breakpoint, "Pokaż mniej", selected tags) |
+| D-45 | "Pobierz PDF" in the recipe menu produces a real PDF in the browser of what the screen shows (variant, scaling, units); the cover is the only photo | user + assumption (client-side generation, contents, label) |
+| D-46 | An admin panel at `/admin` (users, products, custom units). Admins can promote registered users; a grant is stored apart from the configured list, works immediately and survives logins. No revoke in the UI, and emails stay hidden. Administrator title and panel button on Profil | user + assumption (tabs, grant only, no email, immediate effect) |
+| D-47 | Reordering rows in the recipe and variant editors animates (rows slide to their new place), and is instant under `prefers-reduced-motion` | user + assumption (reduced motion, all reorder paths) |
+| D-48 | The shopping item edit dialog has a delete action, without a separate confirmation | user + assumption (no confirmation, like the existing "Usuń kupione") |
+| D-49 | Adding to a fridge can create 1–50 identical packages at once, atomically | user + assumption (meaning "several packages", limit, atomic) |
+| D-50 | Recipes can be imported from other websites by address, via schema.org JSON-LD and a review in the editor. They stay private until the saved recipe is edited with a real change; the source stays linked, and the lock survives JSON export | user (import, private unless edited) + assumption (JSON-LD only, review step, what counts as an edit, attribution, JSON handling) |

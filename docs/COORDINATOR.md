@@ -14,9 +14,10 @@ Rules that agents follow are in [IMPLEMENTATION_PLAN.md §4](IMPLEMENTATION_PLAN
 ## 1. Status board
 
 All v1 tasks (T00, B1–B8, S1, F0–F6, T90) were merged on 2026-10-24 and their worktrees and branches removed. The per-task notes are in git history (`git show 1200bc8:docs/COORDINATOR.md`) and summarised in [AGENT_DECISIONS.md](AGENT_DECISIONS.md).
+Waves v1.1–v1.2 came from the user's `notes.md` (removed; `git show b2dd346:notes.md`). The v1.1–v1.3 task files were removed after merging; `git log --diff-filter=D --name-only -- docs/tasks/` finds them.
 For a new wave, add rows here:
 
-### Wave v1.1 (notes.md, 2026-10-24): complete 2026-10-25
+### Wave v1.1 (user notes, 2026-10-24): complete 2026-10-25
 Lane A: U1 → U2. Lane B: P1 → S2 → I1 (I1 also needs U1). G1 (Google sign-in) is done by the coordinator, and needs the user's OAuth client ID.
 
 | Task | Slot | State | Branch | Notes |
@@ -28,7 +29,7 @@ Lane A: U1 → U2. Lane B: P1 → S2 → I1 (I1 also needs U1). G1 (Google sign-
 | U2 | 5 | merged | task/U2-shopping-units | merged 2026-10-25 + coordinator migration `U2_ShoppingItemQuantity` (4 nullable columns, FK RESTRICT to custom_units). Full verify: everything green except 6 Playwright timeouts at load ~23 (I1 verifying) in auth-profile/ui-showcase; those specs + fridge-shopping rerun green with 2 workers (96 passed). Accepted: metric quantities show a decimal comma (`1,5 l`, PROJECT §10) via `shoppingQuantityText`, others U1's formatter; no piece-size selector in the dialogs (size kept on conversion; follow-up); amount-only items open in the base unit; conversion lives in the frontend (no backend `Convert` helper). Coordinator kept main's COORDINATOR.md (the agent's rebase reverted board rows). Follow-up: "Dodaj brakujące" could send the recipe's unit |
 | G1 | 0 | merged | (coordinator, on main) | Google sign-in confirmed by the user 2026-10-25 on `npm run dev` (Chrome). D-36 login page + docs (595fd2e); FedCM for the button (82175be) fixed the popup hanging on /gsi/transform. Client ID and admin email in git-ignored `.env.local` / `deploy/.env`; the Docker stack (:8080) is not tried yet |
 
-### Wave v1.2 (notes.md, 2026-10-25): complete 2026-10-25
+### Wave v1.2 (user notes, 2026-10-25): complete 2026-10-25
 Lane A: R1 → R2 (both change the recipe view and `SelectionState`). Lane B: I2. PROJECT D-37–D-40 record the functional choices (assumptions marked).
 
 | Task | Slot | State | Branch | Notes |
@@ -45,6 +46,19 @@ Lane A: V2 → C1 (both change `VariantService` and the recipe view). Lane B: L1
 | V2 | 1 | merged | task/V2-variant-actions | sonnet/medium. merged 2026-10-25, no model changes; contract `PUT /variants/{id}/visibility`. Full verify green (370 unit, 404 integration, 625 vitest, 302 playwright). Accepted: `SelectionState.reloadMatrix()` instead of `invalidate`; keys under `variants.variantMenu`; Publiczny still confirms; visibility item waits for the list's visibility. Follow-up: `visibility` in the matrix would drop the extra `GET /recipes/{id}/variants` |
 | L1 | 2 | merged | task/L1-text-clipping | haiku/low. Sent back once (fixed only PageHeader). merged 2026-10-25: one `.truncate { padding-block: .2em; margin-block: -.2em }` rule in app.css, rail label `block`. Full verify green (276 playwright). The spec fails without the rule only for the recipe h1 (the reported case); the other checks are defensive |
 | C1 | 3 | merged | task/C1-cook-counts | sonnet/high. Paused at the session limit, finished by a second agent in the same worktree. merged 2026-10-25 + coordinator migration `C1_CookCounts` (`base_count` + data fix, `user_recipe_cooks`); contract `POST /recipes/{id}/cooked`, `myLastCountedCookAt`, `cookCounted`. **`fix(merge)`**: `Cooked_SimultaneousRequests_CountExactlyOnce` failed on every run on main (3 × 500, serializable `TransactionScope` → serialization failure); both cook scopes now read committed. Full verify green (370 unit, 421 integration, 632 vitest, 326 playwright). Accepted: `SelectionState.countCook`, `ActionBar` wraps, `errors.ts` key, fake-clock test infra. Note: the resume prompt forgot the cache exports (memory) |
+
+### Wave v1.4 (user notes.txt, 2026-11-01): running
+Order: A1 and T2 first, then E2, S3, F7, P2, and W1 last (it touches the editor and the import dialog). At most 2 at once. PROJECT D-44–D-50.
+
+| Task | Slot | State | Branch | Notes |
+|---|---|---|---|---|
+| A1 | 1 | todo | task/A1-admin-panel | opus/medium: authorization, a model change |
+| T2 | 2 | todo | task/T2-tag-rows | haiku/medium: small UI, tricky row measuring |
+| E2 | 3 | todo | task/E2-reorder-animation | haiku/low: one pattern |
+| S3 | 4 | todo | task/S3-shopping-delete | haiku/low: small UI, existing endpoint |
+| F7 | 5 | todo | task/F7-fridge-multiple | sonnet/low: small additive endpoint |
+| P2 | 6 | todo | task/P2-recipe-pdf | sonnet/medium: new library, must mirror screen state |
+| W1 | 7 | todo | task/W1-web-import | opus/high: SSRF surface, model change, multi-path rule |
 
 States: `todo` → `running` → `review` (Report written) → `merged` (or `blocked` with a reason).
 
