@@ -6,6 +6,7 @@ type RecipeExport = components['schemas']['RecipeExport'];
 type RecipeDetail = components['schemas']['RecipeDetail'];
 type RecipeSummary = components['schemas']['RecipeSummary'];
 type VariantImportResult = components['schemas']['VariantImportResult'];
+type RecipeImportDraft = components['schemas']['RecipeImportDraft'];
 
 /** The longest title `GET /recipes/import-matches` accepts (API §4). */
 export const MAX_MATCH_TITLE = 150;
@@ -77,4 +78,27 @@ export async function importAsVariants(
 	return unwrap(
 		createApi().POST('/recipes/{id}/variants/import', { params: { path: { id: recipeId } }, body })
 	);
+}
+
+/** `POST /recipes/import-url`: reads a recipe page into a draft for the editor; saves no recipe. */
+export async function importFromPage(url: string): Promise<RecipeImportDraft> {
+	return unwrap(createApi().POST('/recipes/import-url', { body: { url } }));
+}
+
+/** True when a parsed file still carries the lock of a recipe imported from a page (PROJECT §4.8). */
+export function isLockedFile(file: unknown): boolean {
+	const recipe = (file as { recipe?: unknown } | null)?.recipe;
+	return (recipe as { importLocked?: unknown } | null | undefined)?.importLocked === true;
+}
+
+/** The host and link of a source address, or `null` for anything but `http(s)` (never a `javascript:` link). */
+export function sourceLink(url: string | null | undefined): { href: string; host: string } | null {
+	if (!url) return null;
+	try {
+		const parsed = new URL(url);
+		if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+		return { href: parsed.href, host: parsed.hostname.replace(/^www\./, '') };
+	} catch {
+		return null;
+	}
 }

@@ -273,7 +273,25 @@ export const recipes = {
 		importedAsVariants: 'Dodano warianty z pliku.',
 		importedAsVariantsSkipped: (skipped: number) =>
 			`Dodano warianty z pliku (pominięto istniejące: ${skipped}).`,
-		allSkipped: (skipped: number) => `Te warianty już istnieją (pominięto ${skipped})`
+		allSkipped: (skipped: number) => `Te warianty już istnieją (pominięto ${skipped})`,
+		// A file that is still locked can't become variants (PROJECT §4.8).
+		lockedFileText:
+			'Ten plik zawiera przepis zaimportowany ze strony, który nie był jeszcze edytowany. Można go zaimportować tylko jako nowy przepis.',
+		// Import from another website (PROJECT §4.8, D-50).
+		sourceChoice: 'Skąd zaimportować przepis',
+		sourceFile: 'Z pliku',
+		sourcePage: 'Ze strony',
+		pageText:
+			'Wklej adres strony z przepisem. Otworzy się w edytorze do sprawdzenia, a zapisze dopiero wtedy, gdy go zapiszesz.',
+		pageField: 'Adres strony z przepisem',
+		pagePlaceholder: 'https://',
+		pageSubmit: 'Pobierz przepis',
+		pageBanner: (host: string) => `Przepis ze strony ${host}. Sprawdź go przed zapisaniem.`,
+		lockedRule: 'Przepis zaimportowany ze strony pozostaje prywatny, dopóki go nie edytujesz.',
+		rawLine: (text: string) => `Na stronie: „${text}”`,
+		// How a page says "to taste"; an ingredient line with this text has no amount to ask for.
+		toTasteMarker: 'do smaku',
+		source: (host: string) => `Źródło: ${host}`
 	},
 
 	upload: {
