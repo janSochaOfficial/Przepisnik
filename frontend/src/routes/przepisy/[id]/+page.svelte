@@ -9,7 +9,7 @@
 	import ChangeVisibilityDialog from '$lib/components/catalog/ChangeVisibilityDialog.svelte';
 	import FavoriteButton from '$lib/components/catalog/FavoriteButton.svelte';
 	import DeleteRecipeDialog from '$lib/components/recipe-editor/DeleteRecipeDialog.svelte';
-	import { exportRecipe } from '$lib/components/recipe-editor/transfer';
+	import { exportRecipe, sourceLink } from '$lib/components/recipe-editor/transfer';
 	import { setCookContext } from '$lib/components/recipe-view/cook-context';
 	import CookActions from '$lib/components/recipe-view/CookActions.svelte';
 	import IngredientRow from '$lib/components/recipe-view/IngredientRow.svelte';
@@ -115,6 +115,7 @@
 
 	const labels = t.variants;
 	let recipe = $derived(selection.recipe);
+	let source = $derived(sourceLink(recipe.sourceUrl));
 	let isAuthor = $derived(recipe.author.id === data.me?.id);
 	let active = $derived(selection.stepsSource);
 	let match = $derived(selection.match);
@@ -323,6 +324,19 @@
 			</div>
 		{/if}
 		{#if recipe.description}<p>{recipe.description}</p>{/if}
+		{#if source}
+			<p class="text-sm text-muted">
+				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- another website, from the recipe's source -->
+				<a
+					href={source.href}
+					target="_blank"
+					rel="noopener noreferrer nofollow"
+					class="inline-flex min-h-11 items-center font-semibold text-cobalt underline underline-offset-4"
+				>
+					{t.recipes.transfer.source(source.host)}
+				</a>
+			</p>
+		{/if}
 	</header>
 
 	<Tabs class="mt-6" items={tabItems} bind:value={tab} label={labels.tabs.label}>
@@ -431,6 +445,7 @@
 		bind:open={visibilityOpen}
 		id={recipe.id}
 		visibility={recipe.visibility}
+		importLocked={recipe.importLocked}
 		onChanged={(updated) => (selection.recipe = updated)}
 	/>
 {/if}

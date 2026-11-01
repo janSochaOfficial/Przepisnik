@@ -162,6 +162,7 @@
 			bind:open={visibilityOpen}
 			id={recipe.id}
 			visibility={recipe.visibility}
+			importLocked={recipe.importLocked}
 			onChanged={() => invalidate(`app:recipe:${recipe.id}`)}
 		/>
 	{/if}

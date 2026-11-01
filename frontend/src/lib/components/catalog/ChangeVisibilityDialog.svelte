@@ -20,6 +20,8 @@
 		/** The recipe's or the variant's id, by `kind`. */
 		id: string;
 		visibility: Visibility;
+		/** A recipe imported from a page and not yet edited: the dialog explains the rule instead of offering options (PROJECT §4.8). */
+		importLocked?: boolean;
 		/** Called with the updated recipe after a successful change (`kind="recipe"`). */
 		onChanged?: (recipe: components['schemas']['RecipeDetail']) => void;
 		/** Called with the updated variant after a successful change (`kind="variant"`). */
@@ -31,6 +33,7 @@
 		kind = 'recipe',
 		id,
 		visibility,
+		importLocked = false,
 		onChanged,
 		onVariantChanged
 	}: Props = $props();
@@ -88,7 +91,11 @@
 
 <Dialog bind:open title={t.recipes.changeVisibility.title}>
 	<div class="flex flex-col gap-4">
-		{#if locked}
+		{#if importLocked}
+			<p role="status" class="rounded-card border border-line-strong bg-cobalt-wash p-3 text-base">
+				{t.recipes.transfer.lockedRule}
+			</p>
+		{:else if locked}
 			<div role="alert" class="rounded-card border border-beet/40 bg-beet-wash p-3 text-base">
 				<p>{t.recipes.changeVisibility.locked}</p>
 				{#if foreignCount !== null}
@@ -100,12 +107,16 @@
 		{:else}
 			<ErrorMessage {error} />
 		{/if}
-		<VisibilitySelect bind:value={selected} />
+		{#if !importLocked}
+			<VisibilitySelect bind:value={selected} />
+		{/if}
 	</div>
 	{#snippet footer()}
 		<Button variant="secondary" onclick={() => (open = false)}>{t.common.actions.cancel}</Button>
-		<Button loading={saving} disabled={selected === visibility} onclick={save}>
-			{t.recipes.changeVisibility.save}
-		</Button>
+		{#if !importLocked}
+			<Button loading={saving} disabled={selected === visibility} onclick={save}>
+				{t.recipes.changeVisibility.save}
+			</Button>
+		{/if}
 	{/snippet}
 </Dialog>
