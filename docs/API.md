@@ -527,6 +527,8 @@ Recipe and variant descriptions: import appends `Zaimportowano — oryginalnie: 
 `import_url.invalid` · `import_url.fetch_failed` · `import_url.no_recipe` · `import_url.too_large` ·
 `concurrency.conflict` · `validation.failed` · `request.missing_csrf_header` · `request.not_found` · `request.forbidden` · `request.invalid` · `rate_limited` · `server.error`
 
+Rate limits: any `POST`, `PUT`, `PATCH` or `DELETE` can answer `429 rate_limited` (120 per minute per user, per IP when anonymous); creating a product, tag or utensil has its own limit of 30 per minute per user; `GET /auth/config` is limited apart from login. Photos above 40 million pixels are refused as `image.invalid_type`.
+
 Generic codes for responses that no feature produced: `auth.required` (401, not signed in), `request.not_found` (404, unknown route), `request.forbidden` (403), `request.invalid` (other 4xx such as malformed JSON or a wrong content type), `server.error` (5xx, including the 501 stubs before a feature is implemented).
 
 Every code needs an entry in `frontend/src/lib/i18n/pl/errors.ts`. A unit test checks that every code in this list has one.

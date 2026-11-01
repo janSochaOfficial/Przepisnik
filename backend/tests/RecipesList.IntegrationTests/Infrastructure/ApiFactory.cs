@@ -98,6 +98,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Database:MigrateOnStartup", "false");
         builder.UseSetting("Seed:Enabled", "false");
         builder.UseSetting("RateLimiting:AuthPerMinute", "100000");
+        builder.UseSetting("RateLimiting:AuthConfigPerMinute", "100000");
+        builder.UseSetting("RateLimiting:WritesPerMinute", "100000");
+        builder.UseSetting("RateLimiting:CatalogCreatePerMinute", "100000");
         builder.UseSetting("RateLimiting:ImagesPerMinute", "100000");
         builder.UseSetting("RateLimiting:ImportPerMinute", "100000");
         builder.ConfigureTestServices(services =>

@@ -62,14 +62,13 @@ internal static class AuthFeature
             .WithName("GetAuthConfig")
             .WithSummary("Public sign-in configuration")
             .AllowAnonymous()
-            .RequireRateLimiting(RateLimitPolicies.Auth)
+            .RequireRateLimiting(RateLimitPolicies.AuthConfig)
             .ProducesProblem(StatusCodes.Status429TooManyRequests);
 
         api.MapPost("/auth/logout", LogoutAsync)
             .WithName("AuthLogout")
             .WithSummary("End all of the user's sessions")
             .AllowWithoutNickname()
-            .RequireRateLimiting(RateLimitPolicies.Auth)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status429TooManyRequests);
 
