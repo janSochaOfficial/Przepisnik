@@ -73,7 +73,7 @@ type UtensilRef = { id: Uuid; name: string };
 |---|---|---|---|---|
 | POST | `/auth/google` **public** | `{ idToken: string }` | `200 Me` + session cookie | 401 `auth.invalid_token` |
 | POST | `/auth/dev-login` **public, Development/Testing only** | `{ email: string; nickname?: string }` | `200 Me` + cookie (sets the nickname if the user has none) | 404 outside dev/test, 400 `nickname.invalid`, 409 `nickname.taken` |
-| POST | `/auth/logout` | — | `204` | |
+| POST | `/auth/logout` | — | `204`; ends **all** of the user's sessions, on every device (PROJECT D-53) | 401 |
 | GET | `/me` | — | `200 Me` | 401 |
 | PUT | `/me/nickname` | `{ nickname: string }` | `200 Me` | 409 `nickname.taken`, 400 `nickname.invalid` |
 | GET | `/users/nickname-available?nickname=` | — | `200 { available: boolean }` | |
@@ -92,6 +92,8 @@ type Me = {
 type ProductPreference = { fromProductId: Uuid; toProductId: Uuid; weight: number };
 type AdminUser = { id: Uuid; nickname: string; avatarUrl?: string; isAdmin: boolean; createdAt: DateTime };  // never an email
 ```
+**Ended sessions.** After a logout on any device, a cookie issued earlier makes the request anonymous: a protected endpoint answers 401 `auth.required`, a public one works normally, and the response clears the cookie. The same goes for a cookie whose user no longer exists, or one issued before session versions existed.
+
 **Admin (PROJECT §2.1).** `isAdmin` is true when the user's verified email is in `Admin__Emails` at their latest login, or another admin granted it with `PUT /admin/users/{id}/admin`. A grant takes effect on the target's existing sessions and survives later logins; there is no revoke. Every admin check reads the database, so it always agrees with `/me`.
 When a user is created, a fridge named "Moja lodówka" is created too and set as `defaultFridgeId`.
 Every endpoint other than `/auth/*`, `/me*` and `/users/nickname-available` returns `403 user.onboarding_required` while `nickname` is null.
