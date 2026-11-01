@@ -7,6 +7,8 @@ const baseURL = `http://localhost:${previewPort}`;
 
 export default defineConfig({
 	testDir: 'tests/integration',
+	// The app's slowest specs (axe on the recipe view) pass the default 30 s only on an idle machine, and agents share this one.
+	timeout: 60_000,
 	fullyParallel: true,
 	forbidOnly: !!process.env.CI,
 	retries: process.env.CI ? 1 : 0,
@@ -30,7 +32,7 @@ export default defineConfig({
 		command: `npm run build && npm run preview -- --port ${previewPort} --strictPort`,
 		url: baseURL,
 		reuseExistingServer: false,
-		timeout: 180_000,
+		timeout: 300_000,
 		// VITE_UI_SHOWCASE builds the dev-only /ui showcase (F0) so its a11y test can run.
 		env: { PREVIEW_PORT: String(previewPort), VITE_UI_SHOWCASE: '1' }
 	}
