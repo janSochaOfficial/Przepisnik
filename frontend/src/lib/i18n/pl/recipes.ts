@@ -22,6 +22,7 @@ export const recipes = {
 		newRecipe: 'Nowy przepis',
 		import: 'Importuj',
 		showMore: 'Pokaż więcej',
+		showLess: 'Pokaż mniej',
 		loadError: 'Nie udało się wczytać przepisów.',
 		emptyAllTitle: 'Brak przepisów',
 		emptyAllText: 'Dodaj pierwszy przepis albo zmień filtry.',

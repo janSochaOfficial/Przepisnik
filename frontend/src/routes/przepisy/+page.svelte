@@ -10,6 +10,7 @@
 	import { setFavorite } from '$lib/components/catalog/favorites';
 	import { loadNames, type Named } from '$lib/components/catalog/names';
 	import RecipeCard from '$lib/components/catalog/RecipeCard.svelte';
+	import TagFilter from '$lib/components/catalog/TagFilter.svelte';
 	import {
 		CatalogList,
 		isFilterable,
@@ -181,13 +182,7 @@
 						oninput={onSearchInput}
 					/>
 					{#if allTags.length > 0}
-						<div role="group" aria-label={labels.tagFilter} class="flex flex-wrap gap-2">
-							{#each allTags as tag (tag.id)}
-								<Chip selected={tagIds.includes(tag.id)} onclick={() => toggleTag(tag.id)}>
-									{tag.name}
-								</Chip>
-							{/each}
-						</div>
+						<TagFilter tags={allTags} selected={tagIds} ontoggle={toggleTag} />
 					{/if}
 				{/if}
 
