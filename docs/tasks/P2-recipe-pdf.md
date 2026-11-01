@@ -32,3 +32,36 @@ A new `lib/pdf/` (or `components/recipe-view/pdf/`): a **pure** `buildRecipeDocu
 - Playwright: choose a variant and set scaling → menu → a download event with a `.pdf` name, bytes starting `%PDF-`; extract the text (a dev-only `pdfjs-dist` is acceptable, or an equivalent) and assert the scaled amount, the variant name and the Polish letters come through as text; cover image failing (mock 500) still downloads; the embedded image count is 1 with a cover and step photos, 0 without a cover; axe on the open menu.
 - The initial bundle doesn't contain the PDF library.
 - `scripts/verify.sh --agent` is green.
+
+## Report
+
+### Summary
+"Pobierz PDF" in the recipe view menu downloads a real A4 `.pdf` generated in the browser with `pdfmake` 0.3.13 (MIT). `lib/pdf/document.ts` holds the pure `buildRecipeDocument(model)` and `pdfFileName(model)`; `lib/pdf/render.ts` lazily imports pdfmake and its font (`pdfmake/build/vfs_fonts`, bundled Roboto: covers `ąćęłńóśźż`, capitals, `¼ ½ ¾`, `×`, `~`, checked with fontTools), converts the cover to JPEG through a canvas (longest side capped at 1400 px, white background, 15 s timeout, any failure gives a PDF without the cover) and saves the blob. The page builds the model from the selection state and uses the same `formatIngredientAmount`, `formatServingsNumber` and the banner string as the screen. Steps contribute text blocks only. Menu closes on click, `pdfBusy` prevents double generation (and disables the item), failure shows a toast. Headings never end a page (`pageBreakBefore` on `headlineLevel`); a page-number footer is added.
+Lazy chunks (raw, not gzipped): pdfmake 769 KB and Roboto vfs 855 KB; neither is loaded until the first click (a Playwright test asserts no script over 400 KB loads with the page and one does after the click).
+Tests: Vitest `src/lib/pdf/document.test.ts` (12); Playwright `tests/integration/recipe-pdf.spec.ts` (7 x 2 projects) extracting text and image count with dev-only `pdfjs-dist`, including a mocked 500 on the cover and axe on the open menu (light and dark).
+
+### Deviations
+- The variant line for the base recipe says "Przepis podstawowy" (the screen's existing string, `variants.view.baseName`), not "Przepis bazowy" as the task wrote.
+- Base slots removed by the selection are printed like on screen: struck through with "(pominięty w tym wyborze)". The "Twój wybór" / "Auto" markers are UI-only and left out.
+- File name: the title slug, plus the variant slug for a named variant or the custom mix; nothing added for the base recipe.
+- The servings line prints "Porcje: N" (number as on screen, `~` when approximate); the "Przeliczone składniki wystarczą na..." hint is not printed, the scaling banner is.
+- `pdfmake` is added to devDependencies like every other package here (adapter-static bundles everything).
+- No font files were added to the repo (Roboto comes from the pdfmake package, Apache-2.0), so `SOURCES.md` is unchanged.
+
+### Model changes
+None.
+
+### Contract changes
+None.
+
+### Dependencies added
+`pdfmake` 0.3.13 (MIT, lazy chunk), `@types/pdfmake` 0.3.3 and `pdfjs-dist` 6.4.299 (dev, tests only); separate `deps:` commit.
+
+### Requests for other tasks
+None.
+
+### Follow-ups
+- Raw lazy chunk size is about 1.6 MB; a trimmed Roboto (regular + bold only) would save about 100 KB if it ever matters.
+
+### Gate result
+`scripts/verify.sh --agent`: backend integration 437 passed, Vitest 675 passed (48 files), Playwright 409 passed, 2 skipped, 3 failed with 1.2 min timeouts under machine load (cook-counts axe light and dark on mobile, recipe-editor "posts the contract shape" on desktop; none of them touched by this task). Rerun alone once: all 6 (both projects) passed.
