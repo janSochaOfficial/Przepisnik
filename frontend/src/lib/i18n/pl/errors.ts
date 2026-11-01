@@ -56,6 +56,16 @@ export const errors = {
 	'import.invalid_format': 'Ten plik nie jest prawidłowym eksportem przepisu.',
 	'import.unsupported_version': 'Ta wersja pliku eksportu nie jest obsługiwana.',
 	'import.too_large': 'Plik jest za duży (maksymalnie 25 MB).',
+	'import.locked_source':
+		'Przepisu zaimportowanego ze strony nie można dodać jako wariantu, dopóki nie zostanie edytowany.',
+	'import_url.invalid':
+		'Tego adresu nie można użyć. Podaj adres strony zaczynający się od https://.',
+	'import_url.fetch_failed': 'Nie udało się pobrać tej strony. Sprawdź adres i spróbuj ponownie.',
+	'import_url.no_recipe':
+		'Na tej stronie nie ma danych przepisu, które umiemy odczytać, więc nie można jej zaimportować.',
+	'import_url.too_large': 'Ta strona jest za duża, żeby ją zaimportować.',
+	'recipe.import_locked':
+		'Przepis zaimportowany ze strony pozostaje prywatny, dopóki go nie edytujesz.',
 
 	'concurrency.conflict': 'Ktoś zmienił te dane w międzyczasie. Odśwież i spróbuj ponownie.',
 	'validation.failed': 'Popraw zaznaczone pola.',

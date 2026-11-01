@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Http.HttpResults;
+using RecipesList.Api.Features.WebImport;
 using RecipesList.Core.Common;
 using RecipesList.Core.Recipes;
 using RecipesList.Core.Visibility;
@@ -13,11 +14,14 @@ internal static class RecipesFeature
         services.AddScoped<IRecipeService, RecipeService>();
         services.AddScoped<ICookService, CookService>();
         services.AddScoped<RecipeQueries>();
+        services.AddWebImport();
         return services;
     }
 
     public static IEndpointRouteBuilder MapRecipes(this IEndpointRouteBuilder api)
     {
+        api.MapWebImport();
+
         api.MapGet("/recipes", ListAsync)
             .WithName("ListRecipes")
             .WithSummary("List recipes visible to the caller")
@@ -34,7 +38,8 @@ internal static class RecipesFeature
             .WithName("CreateRecipe")
             .WithSummary("Create a recipe")
             .Produces<RecipeDetailDto>(StatusCodes.Status201Created)
-            .ProducesProblem(StatusCodes.Status400BadRequest);
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status409Conflict);
 
         api.MapPut("/recipes/{id:guid}", UpdateAsync)
             .WithName("UpdateRecipe")
@@ -153,7 +158,9 @@ internal static class RecipesFeature
     {
         var visibility = request.Visibility
             ?? throw Missing("visibility");
-        var id = await recipes.CreateAsync(request.ToInput(), visibility, ct);
+        var id = request.SourceUrl is { } source
+            ? await recipes.CreateImportedAsync(request.ToInput(), visibility, source, importLocked: true, ct)
+            : await recipes.CreateAsync(request.ToInput(), visibility, ct);
         var detail = await queries.GetAsync(id, ct) ?? throw new NotFoundException(ErrorCodes.RecipeNotFound);
         return TypedResults.Created($"/api/v1/recipes/{id}", detail);
     }

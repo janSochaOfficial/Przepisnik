@@ -182,7 +182,9 @@ internal sealed class RecipeQueries(IAppDbContext db, VisibilityRules visibility
             lastCountedCookAt,
             visibleVariants,
             recipe.CreatedAt,
-            recipe.UpdatedAt);
+            recipe.UpdatedAt,
+            recipe.SourceUrl,
+            recipe.ImportLocked);
     }
 
     private static List<StepDto> Steps(Recipe recipe, StepSection section) =>

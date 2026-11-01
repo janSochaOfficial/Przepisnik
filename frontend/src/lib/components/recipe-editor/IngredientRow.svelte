@@ -42,9 +42,15 @@
 </script>
 
 <div class="flex flex-col gap-3">
+	{#if ingredient.rawText}
+		<p class="text-sm break-words text-muted">
+			{t.recipes.transfer.rawLine(ingredient.rawText)}
+		</p>
+	{/if}
 	<ProductPicker
 		bind:value={ingredient.product}
 		confirmNew
+		initialText={ingredient.productQuery ?? ''}
 		error={errors.product ?? null}
 		onValueChange={productChanged}
 	/>

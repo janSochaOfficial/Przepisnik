@@ -38,6 +38,12 @@ public sealed class Recipe
     /// <summary>Set instead of deleting when other users have variants (PROJECT §4.4, D-17).</summary>
     public bool IsArchived { get; set; }
 
+    /// <summary>The page this recipe was imported from (PROJECT §4.8). Never cleared, also after edits.</summary>
+    public string? SourceUrl { get; set; }
+
+    /// <summary>Imported from a page and not yet edited with a real change: it stays private (PROJECT §4.8, D-50).</summary>
+    public bool ImportLocked { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
 
     public DateTimeOffset UpdatedAt { get; set; }

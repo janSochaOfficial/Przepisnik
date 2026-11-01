@@ -46,6 +46,8 @@ export function detail(over: Partial<Schemas['RecipeDetail']> = {}): Schemas['Re
 		canEdit: true,
 		totalVariantCount: 0,
 		foreignVariantCount: 0,
+		sourceUrl: null,
+		importLocked: false,
 		title: 'Placki ziemniaczane',
 		description: 'Chrupiące placki.',
 		coverImage: null,

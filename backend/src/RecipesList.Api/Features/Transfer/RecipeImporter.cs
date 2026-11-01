@@ -280,7 +280,7 @@ internal sealed partial class RecipeImporter(
             [.. recipe.PrepSteps.Select(s => new StepWriteInput(null, Blocks(s.Blocks, imageIds)))],
             [.. recipe.InstructionSteps.Select(s => new StepWriteInput(null, Blocks(s.Blocks, imageIds)))]);
 
-        return await recipes.CreateAsync(input, VisibilityLevel.Private, ct);
+        return await recipes.CreateImportedAsync(input, VisibilityLevel.Private, recipe.SourceUrl, recipe.ImportLocked == true, ct);
     }
 
     private async Task CreateVariantsAsync(

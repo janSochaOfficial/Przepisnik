@@ -32,6 +32,12 @@ internal sealed partial class RecipeImporter
         var userId = currentUser.Id;
         var target = await LoadTargetAsync(targetId, ct);
         ExportValidator.EnsureValid(document);
+        if (document.Recipe.ImportLocked == true)
+        {
+            // Variants have no lock, so this would publish a page's recipe past the rule of PROJECT §4.8.
+            throw new DomainValidationException(ErrorCodes.ImportLockedSource, message: "A locked recipe can only be imported as a new recipe.");
+        }
+
         var stepImageKeys = StepImageKeys(document);
         var images = DecodeImages(document, stepImageKeys);
 

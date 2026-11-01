@@ -186,6 +186,18 @@ export const importFormat = {
 					'tak',
 					'lista nazw, może być pusta'
 				),
+				field(
+					'sourceUrl',
+					'Adres strony, z której pochodzi przepis zaimportowany ze strony.',
+					'nie',
+					'adres http lub https, do 2048 znaków'
+				),
+				field(
+					'importLocked',
+					'Przepis ze strony, który nie był jeszcze edytowany. Po imporcie pozostaje prywatny, a pliku nie można dodać jako wariantu.',
+					'nie',
+					'true lub false'
+				),
 				field('utensils', 'Nazwy naczyń kuchennych.', 'tak', 'lista nazw, może być pusta'),
 				field('ingredients', 'Składniki przepisu.', 'tak', 'od 1 do 100 pozycji'),
 				field('prepSteps', 'Kroki przygotowania.', 'tak', 'lista, do 50 kroków, może być pusta'),

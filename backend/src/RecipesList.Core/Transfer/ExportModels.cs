@@ -126,6 +126,14 @@ public sealed record ExportRecipe
     /// <summary>1–100, optional (PROJECT §5.7); files without it import as before.</summary>
     public int? Servings { get; init; }
 
+    /// <summary>The web page the recipe came from (PROJECT §4.8); left out when there is none.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? SourceUrl { get; init; }
+
+    /// <summary>True while the recipe is locked private; left out otherwise. A locked file can't become variants (D-35).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? ImportLocked { get; init; }
+
     public required IReadOnlyList<string> Tags { get; init; }
 
     public required IReadOnlyList<string> Utensils { get; init; }

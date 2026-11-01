@@ -28,6 +28,7 @@ public static class ErrorCodes
     public const string RecipeHasVariants = "recipe.has_variants";
     public const string RecipeVisibilityLocked = "recipe.visibility_locked";
     public const string RecipeArchived = "recipe.archived";
+    public const string RecipeImportLocked = "recipe.import_locked";
     public const string CookTooSoon = "cook.too_soon";
     public const string QuantityUnitIncompatible = "quantity.unit_incompatible";
     public const string QuantityInvalid = "quantity.invalid";
@@ -57,6 +58,12 @@ public static class ErrorCodes
     public const string ImportInvalidFormat = "import.invalid_format";
     public const string ImportUnsupportedVersion = "import.unsupported_version";
     public const string ImportTooLarge = "import.too_large";
+    public const string ImportLockedSource = "import.locked_source";
+
+    public const string ImportUrlInvalid = "import_url.invalid";
+    public const string ImportUrlFetchFailed = "import_url.fetch_failed";
+    public const string ImportUrlNoRecipe = "import_url.no_recipe";
+    public const string ImportUrlTooLarge = "import_url.too_large";
 
     public const string ConcurrencyConflict = "concurrency.conflict";
     public const string ValidationFailed = "validation.failed";

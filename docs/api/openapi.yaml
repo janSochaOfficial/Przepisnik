@@ -690,6 +690,37 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /recipes/import-url:
+    post:
+      tags: [recipes]
+      operationId: ImportRecipeFromUrl
+      summary: Read a recipe page into a draft for the editor; saves no recipe
+      description: Fetches the page and reads its schema.org Recipe (JSON-LD). Errors carry only their code (`import_url.invalid`, `import_url.fetch_failed`, `import_url.no_recipe`, `import_url.too_large`).
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ImportUrlRequest' }
+      responses:
+        '200':
+          description: The draft.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecipeImportDraft' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '422':
+          description: The page could not be fetched (`import_url.fetch_failed`) or holds no recipe data (`import_url.no_recipe`).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetails' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
   /recipes/{id}:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -1769,7 +1800,7 @@ components:
         application/problem+json:
           schema: { $ref: '#/components/schemas/ProblemDetails' }
     PayloadTooLarge:
-      description: The upload is too large (`image.too_large`, `import.too_large`).
+      description: The upload or fetched page is too large (`image.too_large`, `import.too_large`, `import_url.too_large`).
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/ProblemDetails' }
@@ -2250,8 +2281,14 @@ components:
       additionalProperties: false
     RecipeDetail:
       type: object
-      required: [id, version, isArchived, visibility, isFavorite, canEdit, totalVariantCount, foreignVariantCount, title, description, coverImage, author, prepMinutes, cookMinutes, tags, utensils, ingredients, prepSteps, instructionSteps, cookCount, variantCount, createdAt, updatedAt]
+      required: [id, version, isArchived, visibility, isFavorite, canEdit, totalVariantCount, foreignVariantCount, title, description, coverImage, author, prepMinutes, cookMinutes, tags, utensils, ingredients, prepSteps, instructionSteps, cookCount, variantCount, createdAt, updatedAt, sourceUrl, importLocked]
       properties:
+        sourceUrl:
+          description: The page it was imported from (PROJECT §4.8), http(s); kept after edits.
+          type: [string, 'null']
+        importLocked:
+          description: Imported and not yet edited with a real change, so it stays private.
+          type: boolean
         id: { $ref: '#/components/schemas/Uuid' }
         version: { $ref: '#/components/schemas/Version' }
         isArchived: { type: boolean }
@@ -2404,6 +2441,72 @@ components:
           required: [visibility]
           properties:
             visibility: { $ref: '#/components/schemas/Visibility' }
+            sourceUrl:
+              description: The page this recipe comes from (a `RecipeImportDraft`). Stores the source and locks the recipe, so `visibility` must be `private`.
+              type: [string, 'null']
+              maxLength: 2048
+    ImportUrlRequest:
+      type: object
+      required: [url]
+      properties:
+        url: { type: string, maxLength: 2048 }
+      additionalProperties: false
+    RecipeImportDraft:
+      type: object
+      required: [sourceUrl, title, description, coverImage, prepMinutes, cookMinutes, servings, tags, ingredients, prepSteps, instructionSteps]
+      properties:
+        sourceUrl: { type: string, description: The final address after redirects. }
+        title: { type: string, minLength: 1, maxLength: 150 }
+        description: { type: [string, 'null'], maxLength: 2000 }
+        coverImage:
+          description: Saved through the normal image pipeline; empty when the page has none or it could not be fetched.
+          oneOf:
+            - $ref: '#/components/schemas/ImageInfo'
+            - type: 'null'
+        prepMinutes: { type: [integer, 'null'], minimum: 0, maximum: 2880 }
+        cookMinutes: { type: [integer, 'null'], minimum: 0, maximum: 2880 }
+        servings: { type: [integer, 'null'], minimum: 1, maximum: 100 }
+        tags:
+          description: Tag names, created only by the normal save path; never the system tag.
+          type: array
+          items: { type: string }
+        ingredients:
+          type: array
+          maxItems: 100
+          items: { $ref: '#/components/schemas/RecipeImportIngredient' }
+        prepSteps:
+          type: array
+          maxItems: 50
+          items: { $ref: '#/components/schemas/RecipeImportStep' }
+        instructionSteps:
+          type: array
+          maxItems: 50
+          items: { $ref: '#/components/schemas/RecipeImportStep' }
+      additionalProperties: false
+    RecipeImportIngredient:
+      type: object
+      required: [rawText, productName, product, quantity, note]
+      properties:
+        rawText: { type: string, description: 'The line as the page has it; shows an amount that could not be parsed.' }
+        productName: { type: [string, 'null'], description: 'The name parsed from the line, still inflected; prefills the product field when `product` is null.' }
+        product:
+          description: An existing catalog entry. The import never creates one.
+          oneOf:
+            - $ref: '#/components/schemas/ProductRef'
+            - type: 'null'
+        quantity:
+          description: Null when "do smaku", unparseable, or not convertible for the matched product.
+          oneOf:
+            - $ref: '#/components/schemas/Quantity'
+            - type: 'null'
+        note: { type: [string, 'null'], maxLength: 300 }
+      additionalProperties: false
+    RecipeImportStep:
+      type: object
+      required: [text]
+      properties:
+        text: { type: string, minLength: 1, maxLength: 5000 }
+      additionalProperties: false
     RecipeUpdate:
       allOf:
         - $ref: '#/components/schemas/RecipeWrite'
@@ -3238,6 +3341,13 @@ components:
           type: [integer, 'null']
           minimum: 1
           maximum: 100
+        sourceUrl:
+          description: The web page the recipe came from (PROJECT §4.8); optional.
+          type: [string, 'null']
+          maxLength: 2048
+        importLocked:
+          description: True while the recipe is locked private until edited; optional. Such a file can't be imported as variants.
+          type: [boolean, 'null']
         tags:
           description: Tag names.
           type: array

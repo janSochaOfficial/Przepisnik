@@ -7,7 +7,7 @@
 	import Plus from '@lucide/svelte/icons/plus';
 	import Search from '@lucide/svelte/icons/search';
 	import { Combobox } from 'bits-ui';
-	import { onDestroy } from 'svelte';
+	import { onDestroy, untrack } from 'svelte';
 	import { t } from '$lib/i18n';
 	import Field from './Field.svelte';
 	import Spinner from './Spinner.svelte';
@@ -32,6 +32,8 @@
 		onCreate?: (query: string) => void;
 		/** Called with the typed text on blur or Enter when no option is picked. */
 		onCommit?: (query: string) => void;
+		/** Text the field starts with when nothing is picked, as if the user had typed it. */
+		initialQuery?: string;
 		debounceMs?: number;
 		minChars?: number;
 		placeholder?: string;
@@ -50,6 +52,7 @@
 		onValueChange,
 		onCreate,
 		onCommit,
+		initialQuery = '',
 		debounceMs = 250,
 		minChars = 1,
 		placeholder = t.common.ui.searchPlaceholder,
@@ -65,7 +68,7 @@
 	let id = $derived(`cb-${uid}`);
 
 	let open = $state(false);
-	let query = $state('');
+	let query = $state(untrack(() => initialQuery));
 	let results = $state.raw<Option[]>([]);
 	let loading = $state(false);
 	let inputEl = $state<HTMLInputElement | null>(null);

@@ -46,6 +46,10 @@ export type DraftIngredient = {
 	base: boolean;
 	/** Variant mode: a base row removed in this variant. */
 	removed: boolean;
+	/** Import from a page: the line as the page has it, shown while the row needs attention. */
+	rawText?: string;
+	/** Import from a page: the text that prefills the product field when no product was recognised. */
+	productQuery?: string;
 };
 
 export type DraftStep = {
@@ -188,6 +192,51 @@ export function draftFromRecipe(recipe: RecipeLike, options: { base?: boolean } 
 		})),
 		prepSteps: recipe.prepSteps.map(step),
 		instructionSteps: recipe.instructionSteps.map(step)
+	};
+}
+
+/**
+ * A row without a quantity is "do smaku" only when the page's line says so or names no amount at all.
+ * Otherwise the amount couldn't be read ("2 puszki"), and the author has to give it.
+ */
+function isToTaste(rawText: string): boolean {
+	const line = rawText.toLocaleLowerCase('pl');
+	return line.includes(t.recipes.transfer.toTasteMarker) || !/[\d¼½¾⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]/.test(line);
+}
+
+/** The editor's working copy of a recipe read from a web page (PROJECT §4.8). */
+export function draftFromImport(imported: Schemas['RecipeImportDraft']): RecipeDraft {
+	const steps = (rows: Schemas['RecipeImportStep'][]): DraftStep[] =>
+		rows.map((s) => ({
+			...emptyStep(),
+			blocks: fromContentBlocks([{ type: 'text', text: s.text }])
+		}));
+	const ingredients = imported.ingredients.map((i): DraftIngredient => {
+		const complete = i.product !== null && i.quantity !== null;
+		return {
+			...emptyIngredient(),
+			product: i.product,
+			value: i.quantity?.value ?? null,
+			unit: i.quantity?.unit ?? null,
+			toTaste: i.quantity === null && isToTaste(i.rawText),
+			note: i.note ?? '',
+			...(complete ? {} : { rawText: i.rawText }),
+			...(i.product === null && i.productName ? { productQuery: i.productName } : {})
+		};
+	});
+	const instructionSteps = steps(imported.instructionSteps);
+	return {
+		title: imported.title,
+		description: imported.description ?? '',
+		cover: imported.coverImage,
+		prepMinutes: imported.prepMinutes,
+		cookMinutes: imported.cookMinutes,
+		servings: imported.servings,
+		tags: [...imported.tags],
+		utensils: [],
+		ingredients: ingredients.length > 0 ? ingredients : [emptyIngredient()],
+		prepSteps: steps(imported.prepSteps),
+		instructionSteps: instructionSteps.length > 0 ? instructionSteps : [emptyStep()]
 	};
 }
 

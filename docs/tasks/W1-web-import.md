@@ -67,3 +67,51 @@ New `Core/WebImport/**`, `Infrastructure/WebImport/**`, `Api/Features/WebImport/
 - Integration, lock: create with `sourceUrl` and `public` → 409; visibility change while locked → 409; a no-op PUT stays locked; a real PUT unlocks, then visibility works; a variant doesn't unlock; `sourceUrl` is still there after unlock; export → import stays locked; locked file as variants → 400 and nothing created; an unlocked one is fine; ordinary recipes are unaffected; a stranger gets 404; contract validation.
 - Playwright: URL → editor prefilled with banner and locked visibility → resolve a product → save → recipe view shows the source, and visibility explains the lock → edit → visibility works; each error code's message; axe light + dark.
 - `scripts/verify.sh --agent` is green.
+
+## Report
+
+### Summary
+Import from another website works end to end (PROJECT §4.8, D-50). `POST /recipes/import-url` fetches a page through `SafeWebPageFetcher`, reads its schema.org `Recipe` and returns a draft; it saves no recipe and creates no product. The cover goes through the normal image pipeline. A recipe saved with `sourceUrl` is private and locked until a real content change; a no-op `PUT`, a variant, and export → import all keep the lock. A locked file can't be imported as variants.
+
+On the frontend, the import dialog has "Z pliku" and "Ze strony"; the editor has an import mode (banner, locked visibility, the page's line on rows that need attention, a prefilled product field); the recipe view shows "Źródło: <host>"; "Zmień widoczność" explains the lock; the choice step hides "Dodaj jako wariant" for a locked file.
+
+This branch was finished after an interruption. The review of the inherited work found and fixed:
+- An unusable charset (`utf-7`) or a broken compressed body gave a 500 instead of a fallback or `import_url.fetch_failed`. Both fixes started from a failing test.
+- `web-import.spec.ts` had no handlers for the recipe view's load, so the two axe tests failed on the error page, and the two "no source link" tests passed on that error page without checking anything. They now assert the recipe's title.
+- One Playwright assertion expected `role="alert"`, which field errors don't have, and the source link's lint suppression missed the `href` line.
+
+### Deviations
+- **`productName` added to `RecipeImportDraft.ingredients`** (not in the task's type): the name parsed from the line, still inflected. The editor needs it to prefill the product field; `rawText` also holds the amount.
+- **The 10 s timeout is per fetch**, covering that fetch's redirects and body, not the whole request. Page and cover have separate budgets, so one import can take about 20 s. API §4 says "10 s per fetch". This is the task's "10 s overall" read narrowly: flag it if the whole request must fit in 10 s.
+- **`coverImage` is `ImageInfo`**, the type API §4 uses for images, where the task says `ImageRef`.
+- **`prepSteps` in a draft is always empty**: schema.org doesn't separate preparation from instructions, so every step goes to `instructionSteps`.
+- **Cautious parsing choices the task leaves open:** a range ("2-3") gives no quantity; a zero duration (`PT0M`) counts as not stated, because a real 0 would make the recipe "szybkie"; a bare count becomes pieces only when the rest of the line matched a product.
+- **A row without a quantity** is "do smaku" only if its line says so or has no digit. Otherwise ("2 puszki pomidorów") the editor asks for the amount.
+- **A host with any non-public address is refused entirely**, even if others are public. Too many redirects give `fetch_failed`; a blocked target gives `invalid`.
+- **A file with `importLocked: true` and no `sourceUrl` is accepted** and stays locked. An invalid `sourceUrl` in a file is `import.invalid_format`.
+- **Small additive edits outside the listed files:** `ui/Combobox.svelte` (`initialQuery`), `catalog/ProductPicker.svelte` and `recipe-editor/IngredientRow.svelte` (prefill, raw line), `routes/przepisy/[id]/edytuj/+page.svelte` (passes `importLocked`), `app.d.ts` (`PageState.importDraft`), `i18n/pl/import-format.ts` (the two new file fields).
+- **`svelte-autofixer`:** it reports the source link's `href` without `resolve()`, which is expected for an external address and is suppressed with a reason. Its `$effect` suggestions on `routes/przepisy/[id]/+page.svelte` concern existing code and were left alone.
+
+### Model changes
+No migration added (plan §4.2). The coordinator must generate one for `recipes.source_url text null` and `recipes.import_locked boolean not null default false`. `MigrationsAreInSync` fails until then.
+
+### Contract changes
+API §4, §8, §9 and `openapi.yaml`, with `schema.d.ts` regenerated:
+- New `POST /recipes/import-url` and `RecipeImportDraft`.
+- `POST /recipes` gains `sourceUrl`, and can answer 409 `recipe.import_locked`.
+- `PUT /recipes/{id}/visibility` can answer 409 `recipe.import_locked`.
+- `RecipeDetail` gains `sourceUrl` and `importLocked`.
+- `RecipeExport.recipe` gains `sourceUrl` and `importLocked`; `formatVersion` stays 1.
+- `POST /recipes/{id}/variants/import` can answer 400 `import.locked_source`.
+- New codes: `recipe.import_locked`, `import.locked_source`, `import_url.invalid`, `import_url.fetch_failed`, `import_url.no_recipe`, `import_url.too_large`.
+
+### Dependencies added
+None.
+
+### Requests for other tasks
+None. The rebase onto `main` had no conflicts.
+
+### Follow-ups
+- Nothing has fetched a real recipe page over the internet or with real TLS: tests use a fake fetcher or a local plain-HTTP server. Try a few real Polish recipe sites by hand after merging.
+- DNS rebinding is covered by the design (the address is checked and used in `ConnectCallback`) and by tests with `localhost`, not by a test with a name that changes its answer.
+- The Playwright suite mocks the API, so the browser flow hasn't run against the real backend.
