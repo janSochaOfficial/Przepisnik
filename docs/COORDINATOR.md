@@ -60,6 +60,20 @@ Order: A1 and T2 first, then E2, S3, F7, P2, and W1 last (it touches the editor 
 | P2 | 6 | merged | task/P2-recipe-pdf | sonnet/medium: new library. merged 2026-11-01 (8770139), no model or contract changes. Agent gate: 437 integration, 675 vitest, 409 playwright + 2 skipped + 3 timeouts in untouched specs, green rerun. Full verify on main green with 2 workers (370 unit, 439 integration, 680 vitest, 422 playwright + 2 skipped). Accepted: pdfmake with bundled Roboto (lazy, 769 + 855 KB raw), `pdfjs-dist` for tests, base named as on screen ("Przepis podstawowy"), removed slots struck through. Worktree `agent-a8967699a7e820762` and its branch remain: fully merged, but locked by the Claude process that owns the agent |
 | W1 | 7 | merged | task/W1-web-import | opus/high: SSRF surface, model change. First agent stopped at the usage limit; a second one finished it in the same worktree. merged 2026-11-01 (6e9db59) + coordinator migration `W1_WebImport` (`recipes.source_url`, `recipes.import_locked`); contract `POST /recipes/import-url` and the lock fields. Full verify green (621 unit, 536 integration, 699 vitest, 450 playwright + 2 skipped). Real-backend check on a throwaway database: 5 blocked addresses → 400, a real page over HTTPS with its cover → draft, a page without JSON-LD → `no_recipe`, public create and visibility change on a locked recipe → 409; a redirect to a blocked address and the browser flow were not run against the real backend. Accepted (AGENT_DECISIONS §5.11): 10 s per fetch, `productName` in the draft, `coverImage` as `ImageInfo`, every step in `instructionSteps` |
 
+### Wave v1.5 (audit fixes, user request 2026-11-01): running
+From [AUDIT.md](AUDIT.md). PROJECT D-51–D-56. At most 2 at once. Order: X1, X2; then X3, X4 (needs X1, X2); then X5, X6 (need X1); X8 fits any free place; X7 last. X9 (a second audit) isn't a fix and isn't scheduled.
+
+| Task | Slot | State | Branch | Notes |
+|---|---|---|---|---|
+| X1 | 1 | running | task/X1-input-limits | sonnet/medium: many write paths, one rule |
+| X2 | 2 | running | task/X2-image-access | opus/high: authorization across every feature with images |
+| X3 | 3 | todo | task/X3-revocable-sessions | opus/medium: auth + model change, small surface |
+| X4 | 4 | todo | task/X4-resource-limits | sonnet/medium: concurrency + limit setup |
+| X5 | 5 | todo | task/X5-transactions | sonnet/medium: subtle, few files |
+| X6 | 6 | todo | task/X6-product-merge | opus/medium: rewrites stored recipe data |
+| X7 | 7 | todo | task/X7-remove-duplication | haiku/low: large but mechanical |
+| X8 | 8 | todo | task/X8-deployment | haiku/low: config and docs |
+
 States: `todo` → `running` → `review` (Report written) → `merged` (or `blocked` with a reason).
 
 ## 2. Loop

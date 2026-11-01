@@ -32,7 +32,7 @@ Expiry dates, a direct Google Keep API, offline/PWA, languages other than Polish
 
 - Users sign in **only with Google**. (In Development there is also a dev-login form for test users, shown below the Google button when both are available; D-36.) On first login the user picks a **nickname** (unique, case-insensitive, 3–30 characters, letters/digits/`_`/`-`, Polish letters allowed).
 - The nickname is public. The Google email is stored but **never shown to other users**.
-- Sessions last 30 days and slide (renewed on use). The app has an explicit "Wyloguj" (log out).
+- Sessions last 30 days and slide (renewed on use). The app has an explicit "Wyloguj" (log out), which ends the user's sessions on every device (D-53).
 - **Admin** is a flag on the user, granted through configuration (`Admin__Emails`) or by another admin in the admin panel (§2.1). Admins can edit and merge products in the shared catalog (§7.3) and edit custom units (§5.6).
 - Per-user settings:
   - `liquidUnits`: `kitchen` (glasses, the default) or `metric` (ml). See §5.4.
@@ -110,7 +110,7 @@ Every recipe has a **visibility** (`widoczność`) setting, chosen in the editor
 
 - New recipes are **private** by default (D-23).
 - Anyone who can see a recipe can open it, cook from it, favourite it, export it and **create variants** of it. Only the author can edit, delete it or change its visibility.
-- A recipe the viewer cannot see answers "not found", so its existence never leaks.
+- A recipe the viewer cannot see answers "not found", so its existence never leaks. The same goes for its photos (D-52).
 - **Making a recipe public** asks for confirmation: "Publicznego przepisu nie można edytować — zmiany będą możliwe tylko przez warianty." (A public recipe can't be edited; changes are only possible through variants.)
 - **Narrowing** visibility (public → fridges/private, fridges → private) is **blocked while other users have variants** of the recipe (D-24). Without foreign variants it is allowed. The author's own variants keep working, but become visible only to people who can still see the recipe.
 - **Deleting** a recipe that has variants by other users does not destroy their work. The recipe is **archived** instead: it is hidden from the catalog and search, but still reachable read-only by its author and the authors of those variants (D-27). A recipe without foreign variants is deleted for real.
@@ -318,7 +318,7 @@ Products are **verified** (seeded, or created or edited by an admin) or **user-a
 `name` (Polish), `isVerified` (read-only, see §7.1), `category` (warzywa, owoce, mięso, ryby, nabiał, pieczywo, sypkie, przyprawy, oleje i octy, sosy, konserwy, mrożonki, napoje, słodycze, inne), `measureKind`, `displayClass`, `hasSizes`, `allowHalf`, `gramsPerMl?`, `gramsPerPiece?`, `defaultPackageAmount?` (e.g. 330 ml for cream), `pieceForms?`.
 
 ### 7.3 Admin
-Admins can edit any product and **merge** duplicates. A merge re-points every reference (ingredients, variant operations, fridge items, shopping-list items, preferences) to the target product, then deletes the source. Regular users cannot edit a product after creating it. This avoids silently changing other people's recipes.
+Admins can edit any product and **merge** duplicates. A merge re-points every reference (ingredients, variant operations, fridge items, shopping-list items, preferences) to the target product, then deletes the source; D-55 covers rows that become duplicates and products that can't be merged. Regular users cannot edit a product after creating it. This avoids silently changing other people's recipes.
 
 ## 8. Fridges
 
@@ -349,7 +349,7 @@ At the bottom of the recipe view, the **"Odejmij z lodówki"** (deduct from frid
 Server rules (D-10):
 - The deduction happens in base units, against the product's packages in that fridge, **most-used package first** (lowest remaining percent).
 - A shortfall deducts to 0, removes those items, and reports the shortfall.
-- A deduction is recorded with the previous state of every touched item, and the recipe and variant **cook count** goes up by one, unless the 12-hour rule of §9.1 applies. The deduction itself is never limited.
+- A deduction is recorded with the previous state of every touched item, and the recipe and variant **cook count** goes up by one, unless the 12-hour rule of §9.1 applies or the recipe is archived (D-56). The deduction itself is never limited.
 - **Undo** is offered as a toast ("Odjęto 6 produktów · Cofnij"). It succeeds only if none of the touched items has changed since; otherwise the API answers 409 and the UI explains why.
 
 ### 9.1 Cook counts and "Ugotowane!"
@@ -441,3 +441,9 @@ Expiry dates and "use soon" highlighting · direct Google Keep / Google Tasks sy
 | D-48 | The shopping item edit dialog has a delete action, without a separate confirmation | user + assumption (no confirmation, like the existing "Usuń kupione") |
 | D-49 | Adding to a fridge can create 1–50 identical packages at once, atomically | user + assumption (meaning "several packages", limit, atomic) |
 | D-50 | Recipes can be imported from other websites by address, via schema.org JSON-LD and a review in the editor. They stay private until the saved recipe is edited with a real change; the source stays linked, and the lock survives JSON export | user (import, private unless edited) + assumption (JSON-LD only, review step, what counts as an edit, attribution, JSON handling) |
+| D-51 | Entered amounts and package amounts have one limit: at most 1 000 000 in the entered unit. Text with control characters is refused (line breaks and tabs stay allowed in multi-line fields). `page` is at most 1 000 000. Existing larger rows can still be read and deleted | assumption (audit B1–B4) |
+| D-52 | A photo is readable by its uploader, or by anyone who can see a recipe or variant that uses it; otherwise "not found". A recipe or variant can only use photos its author can read. Browsers may keep a photo for a day; shared caches may not | assumption (audit S1, follows §4.4) |
+| D-53 | "Wyloguj" ends all of the user's sessions, on every device | assumption (audit S2; per-device sessions need a new table) |
+| D-54 | Photos are limited to 40 million pixels. Each user has a general limit on write requests. Loading the login page no longer uses up the login attempts of everyone on the same address, and logging out never counts against them | assumption (audit S3–S5) |
+| D-55 | Merging products combines rows that become duplicates in one recipe when their amounts convert; otherwise both rows stay and deductions accept them. A merge is refused when the products' sizes or piece data differ, because stored amounts would change meaning. A product is "in use" also when variants or custom units refer to it | assumption (audit B5, B6) |
+| D-56 | Deducting for an archived recipe still deducts but doesn't count a cook | assumption (audit B9, follows §4.4 "read-only") |
