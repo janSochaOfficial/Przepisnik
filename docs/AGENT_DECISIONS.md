@@ -197,6 +197,20 @@ The spec was silent on these points, so each agent picked a behaviour and the co
 - **Variant menu (V2):** after a delete the page reloads the matrix (`SelectionState.reloadMatrix()`) instead of invalidating the load. "Publiczny" still asks for confirmation. The visibility item waits for the lazily loaded visibility list.
 - **Clipped text (L1):** every `.truncate` gets `padding-block: .2em; margin-block: -.2em` so descenders aren't cut.
 
+### 5.11 Wave v1.4 (A1, T2, E2, S3, F7, P2, W1)
+- **Admin panel (A1):** `IAdminAccess` reads the database (the `rl:admin` claim and `ICurrentUser.IsAdmin` are gone); `/admin/units` `q` also matches the product name. A login overlapping a grant for someone just removed from config can leave `is_admin` false until the next login.
+- **Tag rows (T2):** hidden chips stay rendered, `inert` and clipped, because measuring needs them; more selected tags than fit stay reachable through "Pokaż więcej".
+- **Reorder animation (E2):** at the end of a list focus moves to the opposite arrow.
+- **Shopping delete (S3):** a non-404 failure reloads the list quietly.
+- **Fridge multiple (F7):** one item still uses the single endpoint; the count is checked in the service.
+- **Recipe PDF (P2):** pdfmake with bundled Roboto, loaded lazily (about 1.6 MB raw). The base is named as on screen ("Przepis podstawowy"); removed slots are struck through.
+- **Web import (W1):**
+  - The 10 s timeout covers one fetch with its redirects and body, so page plus cover can take about 20 s.
+  - A host with any non-public address is refused entirely. Too many redirects give `fetch_failed`; a blocked target gives `invalid`.
+  - `RecipeImportDraft` adds `productName` (prefills the product field); `coverImage` is `ImageInfo`. Every step goes to `instructionSteps`, because schema.org doesn't separate preparation.
+  - A range ("2-3") gives no quantity; `PT0M` counts as not stated, so it can't make a recipe "szybkie"; a bare count means pieces only when the rest of the line matched a product.
+  - A file with `importLocked: true` and no `sourceUrl` is accepted and stays locked.
+
 ---
 
 ## 6. Security and deployment (T90)
@@ -221,6 +235,7 @@ The spec was silent on these points, so each agent picked a behaviour and the co
 - Added the migrations `U1_CustomUnits`, `P1_ProductIsVerified`, `U2_ShoppingItemQuantity` (v1.1) and `R2_Servings` (two nullable columns with 1–100 checks).
 - Added `C1_CookCounts` (`base_count` with the data fix, table `user_recipe_cooks`) and switched both cook transactions to read committed, after C1's concurrency test failed on every run on main (the agent's run had passed).
 - After R2 the coordinator added `servings` / `servingsOverride` to the I2 help page (I2 owned it and had already merged).
+- Added `A1_AdminGranted` (`users.admin_granted`) and `W1_WebImport` (`recipes.source_url`, `recipes.import_locked`) (v1.4).
 - B8's migration id was set to sort after B5's, because the system clock had been about 1.7 h fast.
 
 ---
@@ -235,3 +250,5 @@ The spec was silent on these points, so each agent picked a behaviour and the co
 - Small duplications: recipe and variant DTO shapes; the client and F2 both order added slots.
 - Playwright tests can time out when the machine is under heavy load (rerunning passes). Since 2026-10-25, `PLAYWRIGHT_WORKERS=2` is used while two agents run; I2 still saw 4 mobile `recipe-view` timeouts once.
 - `?wariant=` saves the selection even when the picks equal the remembered ones (R1). Recipe cards don't show servings (R2).
+- Web import only reads JSON-LD: a page without it can't be imported (kwestiasmaku.com, checked 2026-11-01), as D-50 says. A page's `keywords` all become suggested tags, so a real page gave 15, including an author's name; the user reviews them in the editor. Sites may also refuse the importer's requests.
+- No nav item is highlighted on `/admin` (A1). T2's rows have had no visual check at real phone and desktop widths. The admin panel and the web import's browser flow have only run in Playwright against the mocked API.
