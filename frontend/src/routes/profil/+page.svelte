@@ -1,6 +1,7 @@
 <script lang="ts">
 	import FileInput from '@lucide/svelte/icons/file-input';
 	import LogOut from '@lucide/svelte/icons/log-out';
+	import ShieldCheck from '@lucide/svelte/icons/shield-check';
 	import { invalidate } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { ApiError } from '$lib/api/client';
@@ -83,12 +84,17 @@
 <Page title={labels.title}>
 	<div class="flex flex-col gap-10 pt-2">
 		<div class="flex items-center gap-4">
-			<Avatar
-				name={session.me?.nickname ?? ''}
-				src={session.me?.avatarUrl ?? undefined}
-				size="lg"
-				decorative
-			/>
+			<div class="flex shrink-0 flex-col items-center gap-1">
+				<Avatar
+					name={session.me?.nickname ?? ''}
+					src={session.me?.avatarUrl ?? undefined}
+					size="lg"
+					decorative
+				/>
+				{#if session.me?.isAdmin}
+					<p class="text-sm font-semibold text-cobalt">{labels.adminTitle}</p>
+				{/if}
+			</div>
 			<div class="min-w-0">
 				<p class="truncate text-lg font-semibold">{session.me?.nickname}</p>
 				<p class="truncate text-sm text-muted">{session.me?.email}</p>
@@ -155,6 +161,14 @@
 			</Button>
 			<p class="text-sm text-muted">{labels.importHint}</p>
 		</section>
+
+		{#if session.me?.isAdmin}
+			<section>
+				<Button variant="secondary" icon={ShieldCheck} href={resolve('/admin')}>
+					{labels.adminPanel}
+				</Button>
+			</section>
+		{/if}
 
 		<section>
 			<Button variant="ghost" icon={LogOut} loading={loggingOut} onclick={logout}>
