@@ -20,6 +20,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     private Respawner? _respawner;
 
+    // Each host would otherwise hold inotify instances to watch its configuration files. Tests never reload them, and
+    // hosts built per test, plus a second test run on the machine, reach the user limit (128) and fail with IOException.
+    static ApiFactory() => Environment.SetEnvironmentVariable("DOTNET_hostBuilder__reloadConfigOnChange", "false");
+
     private volatile FakeTimeProvider? _clock;
 
     /// <summary>
