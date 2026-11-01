@@ -11,6 +11,7 @@
 	import { emptyIngredient, type DraftIngredient, type EditorMode } from './draft';
 	import IngredientRow from './IngredientRow.svelte';
 	import { canMove, dropRow, moveRow } from './lists';
+	import { keepFocusAfter, reorder } from './motion';
 
 	/**
 	 * The ingredient rows. Reorder with the arrow buttons (always) or by dragging the grip (desktop).
@@ -58,9 +59,10 @@
 <ul class="flex flex-col gap-4">
 	{#each ingredients as ingredient, index (ingredient.key)}
 		<li
+			animate:reorder
 			aria-label={labels.row(numbers[index] || index + 1)}
 			class={[
-				'rounded-card border border-line bg-surface p-3',
+				'relative rounded-card border border-line bg-surface p-3',
 				ingredient.removed && 'opacity-60',
 				dragFrom === index && 'border-cobalt'
 			]}
@@ -93,13 +95,21 @@
 						icon={ArrowUp}
 						label={labels.moveUp}
 						disabled={!canMove(ingredients, index, 'up')}
-						onclick={() => (ingredients = moveRow(ingredients, index, 'up'))}
+						onclick={(e) =>
+							keepFocusAfter(
+								e.currentTarget,
+								() => (ingredients = moveRow(ingredients, index, 'up'))
+							)}
 					/>
 					<IconButton
 						icon={ArrowDown}
 						label={labels.moveDown}
 						disabled={!canMove(ingredients, index, 'down')}
-						onclick={() => (ingredients = moveRow(ingredients, index, 'down'))}
+						onclick={(e) =>
+							keepFocusAfter(
+								e.currentTarget,
+								() => (ingredients = moveRow(ingredients, index, 'down'))
+							)}
 					/>
 				{/if}
 				{#if ingredient.removed}
