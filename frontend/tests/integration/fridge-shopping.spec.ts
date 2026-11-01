@@ -11,7 +11,7 @@ import {
 	fridgeId
 } from './mocks/fridge';
 import { mockApi, problem, type MockHandlers } from './mocks/index';
-import { shoppingHandlers } from './mocks/shopping';
+import { milkEntry, shoppingHandlers } from './mocks/shopping';
 
 const base = (): MockHandlers => ({ ...signedIn, ...catalogHandlers, ...fridgeHandlers() });
 
@@ -415,6 +415,79 @@ test.describe('the shopping list', () => {
 			items: [{ quantity: { value: 1.5, unit: 'l' } }]
 		});
 	});
+
+	test('deletes a product item from the edit dialog', async ({ page }) => {
+		const api = await mockApi(page, handlers());
+		await page.goto('/lista-zakupow');
+		await page.getByRole('button', { name: 'Zmień pozycję: mleko' }).click();
+		await page
+			.getByRole('dialog', { name: 'mleko' })
+			.getByRole('button', { name: 'Usuń z listy' })
+			.click();
+		await expect(page.getByRole('dialog')).toBeHidden();
+		await expect(page.getByRole('button', { name: 'Zmień pozycję: mleko' })).toHaveCount(0);
+		await expect(page.getByRole('checkbox')).toHaveCount(2);
+		await expect(page.getByText('papier do pieczenia')).toBeVisible();
+		await expect(page.getByText('Usunięto z listy.')).toBeVisible();
+		expect(
+			api.calls.some(
+				(c) => c.key.startsWith('DELETE') && c.key.endsWith(`/shopping-list/items/${milkEntry.id}`)
+			)
+		).toBe(true);
+	});
+
+	test('deletes a checked product and a free-text item', async ({ page }) => {
+		await mockApi(page, handlers());
+		await page.goto('/lista-zakupow');
+		await page.getByRole('button', { name: 'Zmień pozycję: mąka pszenna' }).click();
+		await page
+			.getByRole('dialog', { name: 'mąka pszenna' })
+			.getByRole('button', { name: 'Usuń z listy' })
+			.click();
+		await expect(page.getByRole('button', { name: 'Zmień pozycję: mąka pszenna' })).toHaveCount(0);
+		await page.getByRole('button', { name: 'Zmień pozycję: papier do pieczenia' }).click();
+		await page
+			.getByRole('dialog', { name: 'Zmień pozycję', exact: true })
+			.getByRole('button', { name: 'Usuń z listy' })
+			.click();
+		await expect(page.getByRole('dialog')).toBeHidden();
+		await expect(page.getByRole('checkbox')).toHaveCount(1);
+		await expect(page.getByText('mleko')).toBeVisible();
+	});
+
+	test('a server error keeps the item and shows the error in the dialog', async ({ page }) => {
+		await mockApi(page, {
+			...handlers(),
+			'DELETE /fridges/:id/shopping-list/items/:itemId': problem(500, 'server.error')
+		});
+		await page.goto('/lista-zakupow');
+		await page.getByRole('button', { name: 'Zmień pozycję: mleko' }).click();
+		const dialog = page.getByRole('dialog', { name: 'mleko' });
+		await dialog.getByRole('button', { name: 'Usuń z listy' }).click();
+		await expect(dialog).toBeVisible();
+		await expect(
+			dialog.getByText('Coś poszło nie tak. Spróbuj ponownie później.', { exact: true })
+		).toBeVisible();
+		await dialog.getByRole('button', { name: 'Anuluj' }).click();
+		await expect(page.getByRole('button', { name: 'Zmień pozycję: mleko' })).toBeVisible();
+	});
+
+	for (const colorScheme of ['light', 'dark'] as const) {
+		test(`the delete dialog has no axe violations (${colorScheme})`, async ({ page }) => {
+			await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+			await mockApi(page, handlers());
+			await page.goto('/lista-zakupow');
+			await page.getByRole('button', { name: 'Zmień pozycję: mleko' }).click();
+			await expect(page.getByRole('dialog', { name: 'mleko' })).toBeVisible();
+			await page.evaluate(() => document.fonts.ready);
+			const result = await new AxeBuilder({ page })
+				.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+				.analyze();
+			expect(
+				result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' '))}`)
+			).toEqual([]);
+		});
+	}
 
 	test('has no axe violations (360 px)', async ({ page }) => {
 		await page.setViewportSize({ width: 360, height: 740 });

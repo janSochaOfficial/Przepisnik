@@ -64,6 +64,13 @@
 		editOpen = true;
 	}
 
+	/** Removes the entry being edited; the dialog closes on success and shows a failure itself. */
+	async function removeEditing() {
+		if (!editing) return;
+		await list.remove(editing.id);
+		toast.success(labels.itemRemoved);
+	}
+
 	async function complete(moveToFridge: boolean) {
 		try {
 			const result = await list.complete(moveToFridge);
@@ -154,6 +161,7 @@
 		bind:open={editOpen}
 		item={editing}
 		onSave={(change) => list.patch(editing!.id, change)}
+		onRemove={removeEditing}
 	/>
 {/if}
 <ConfirmDialog

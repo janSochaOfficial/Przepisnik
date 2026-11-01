@@ -1,5 +1,5 @@
 import { SvelteMap } from 'svelte/reactivity';
-import { createApi, unwrap } from '$lib/api/client';
+import { ApiError, createApi, unwrap } from '$lib/api/client';
 import type { components } from '$lib/api/schema';
 import type { Quantity, ShoppingListItem } from '$lib/domain/types';
 
@@ -120,6 +120,29 @@ export class ShoppingListState {
 				void this.load(this.#fridgeId, { quiet: true });
 				throw e;
 			}
+		});
+	}
+
+	/**
+	 * Removes one entry, checked or not. A 404 means a housemate removed it first, which counts as success.
+	 * Any other failure reloads the list and throws, so the caller can show it.
+	 */
+	async remove(id: string): Promise<void> {
+		await this.#queue(id, async () => {
+			if (!this.items.some((i) => i.id === id)) return;
+			try {
+				await unwrap(
+					createApi().DELETE('/fridges/{id}/shopping-list/items/{itemId}', {
+						params: { path: { id: this.#fridgeId, itemId: id } }
+					})
+				);
+			} catch (e) {
+				if (!(e instanceof ApiError && e.status === 404)) {
+					void this.load(this.#fridgeId, { quiet: true });
+					throw e;
+				}
+			}
+			this.items = this.items.filter((i) => i.id !== id);
 		});
 	}
 

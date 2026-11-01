@@ -57,6 +57,10 @@ export function shoppingHandlers(initial = [milkEntry, textEntry, flourEntry]): 
 			items = [...items, ...added];
 			return { body: added };
 		},
+		'DELETE /fridges/:id/shopping-list/items/:itemId': (ctx) => {
+			items = items.filter((i) => i.id !== ctx.params.itemId);
+			return { status: 204 };
+		},
 		'POST /fridges/:id/shopping-list/complete': () => {
 			const removed = items.filter((i) => i.checked).length;
 			items = items.filter((i) => !i.checked);
