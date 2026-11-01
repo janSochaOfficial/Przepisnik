@@ -251,7 +251,7 @@ test.describe('scaling', () => {
 });
 
 test.describe('selection memory', () => {
-	test('saves once after rapid picks (debounced) and restores picks and scaling on reload', async ({
+	test('saves the final picks and restores picks and scaling on reload', async ({
 		page
 	}) => {
 		const memory = selectionMemory();
@@ -264,18 +264,13 @@ test.describe('selection memory', () => {
 		await page.getByRole('dialog').getByLabel('Mam').fill('600');
 		await page.getByRole('dialog').getByRole('button', { name: 'Przelicz' }).click();
 
-		await expect
-			.poll(
-				() => api.calls.filter((c) => c.key === `PUT /recipes/${recipeId}/my-selection`).length,
-				{
-					timeout: 5000
-				}
-			)
-			.toBe(1);
+		// A slow machine can space these clicks wider than the debounce, so the number of saves is
+		// asserted with fake timers in selection.svelte.test.ts; here the last save must carry the end state.
+		const saves = () => api.calls.filter((c) => c.key === `PUT /recipes/${recipeId}/my-selection`);
+		await expect.poll(() => (memory.saved() as { scaling?: unknown } | null)?.scaling).toBeTruthy();
+		const settled = saves().length;
 		await page.waitForTimeout(1500);
-		expect(
-			api.calls.filter((c) => c.key.startsWith('PUT') && c.key.endsWith('my-selection'))
-		).toHaveLength(1);
+		expect(saves()).toHaveLength(settled);
 
 		await page.reload();
 		await expect(ingredients(page).getByRole('button', { name: /tofu/ })).toBeVisible();
