@@ -42,7 +42,14 @@ export const variants = {
 		newVariant: 'Nowy wariant',
 		changeVisibility: 'Zmień widoczność',
 		export: 'Eksportuj',
+		pdf: 'Pobierz PDF',
 		delete: 'Usuń'
+	},
+
+	pdf: {
+		variant: (name: string) => `Wariant: ${name}`,
+		failed: 'Nie udało się przygotować pliku PDF.',
+		fileFallback: 'przepis'
 	},
 
 	sheet: {
