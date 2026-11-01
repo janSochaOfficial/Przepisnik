@@ -10,6 +10,7 @@
 	import { emptyStep, imageUrl, type DraftStep, type EditorMode } from './draft';
 	import ImageUploadButton from './ImageUploadButton.svelte';
 	import { canMove, moveRow } from './lists';
+	import { keepFocusAfter, reorder } from './motion';
 
 	/**
 	 * The block editor for one section (Przygotowanie or Wykonanie): numbered steps, each a list of
@@ -61,9 +62,10 @@
 <ol class="flex flex-col gap-5">
 	{#each steps as step, index (step.key)}
 		<li
+			animate:reorder
 			aria-label={t.recipes.steps.step(numbers[index] || index + 1)}
 			class={[
-				'flex flex-col gap-3 rounded-card border border-line bg-surface p-3',
+				'relative flex flex-col gap-3 rounded-card border border-line bg-surface p-3',
 				step.removed && 'opacity-60'
 			]}
 		>
@@ -76,13 +78,15 @@
 						icon={ArrowUp}
 						label={t.recipes.steps.moveStepUp}
 						disabled={!canMove(steps, index, 'up') || (mode === 'variant' && step.base)}
-						onclick={() => (steps = moveRow(steps, index, 'up'))}
+						onclick={(e) =>
+							keepFocusAfter(e.currentTarget, () => (steps = moveRow(steps, index, 'up')))}
 					/>
 					<IconButton
 						icon={ArrowDown}
 						label={t.recipes.steps.moveStepDown}
 						disabled={!canMove(steps, index, 'down') || (mode === 'variant' && step.base)}
-						onclick={() => (steps = moveRow(steps, index, 'down'))}
+						onclick={(e) =>
+							keepFocusAfter(e.currentTarget, () => (steps = moveRow(steps, index, 'down')))}
 					/>
 				{/if}
 				{#if step.removed}
@@ -104,60 +108,75 @@
 				<p class="text-sm text-muted">{t.recipes.steps.removedInVariant}</p>
 			{:else}
 				{#each step.blocks as block, blockIndex (block.key)}
-					{#if block.type === 'text'}
-						<div class="flex flex-col gap-2">
-							<TextArea
-								label={t.recipes.steps.text}
-								hideLabel
-								rows={blockIndex === 0 && step.blocks.length === 1 ? 4 : 2}
-								placeholder={t.recipes.steps.textPlaceholder}
-								bind:value={block.text}
-								onblur={(e) => track(block, e)}
-								onkeyup={(e) => track(block, e)}
-								onclick={(e) => track(block, e)}
-							/>
-							<div>
-								<ImageUploadButton
-									label={t.recipes.steps.insertImage}
-									onUploaded={(image) =>
-										insertPhoto(step, block.key, cursors[block.key] ?? block.text.length, image.id)}
+					<div animate:reorder class="relative">
+						{#if block.type === 'text'}
+							<div class="flex flex-col gap-2">
+								<TextArea
+									label={t.recipes.steps.text}
+									hideLabel
+									rows={blockIndex === 0 && step.blocks.length === 1 ? 4 : 2}
+									placeholder={t.recipes.steps.textPlaceholder}
+									bind:value={block.text}
+									onblur={(e) => track(block, e)}
+									onkeyup={(e) => track(block, e)}
+									onclick={(e) => track(block, e)}
 								/>
+								<div>
+									<ImageUploadButton
+										label={t.recipes.steps.insertImage}
+										onUploaded={(image) =>
+											insertPhoto(
+												step,
+												block.key,
+												cursors[block.key] ?? block.text.length,
+												image.id
+											)}
+									/>
+								</div>
 							</div>
-						</div>
-					{:else}
-						<figure class="flex flex-col gap-2 rounded-control border border-line p-2">
-							<img
-								src={imageUrl(block.imageId, 'thumb')}
-								alt={block.caption || t.recipes.steps.imageAlt}
-								class="max-h-64 w-full rounded-control object-contain"
-							/>
-							<TextField
-								label={t.recipes.steps.caption}
-								optional
-								maxlength={300}
-								bind:value={block.caption}
-							/>
-							<div class="flex gap-1">
-								<IconButton
-									icon={ArrowUp}
-									label={t.recipes.steps.moveImageUp}
-									disabled={!canMoveImage(step.blocks, blockIndex, 'up')}
-									onclick={() => (step.blocks = moveImage(step.blocks, blockIndex, 'up'))}
+						{:else}
+							<figure class="flex flex-col gap-2 rounded-control border border-line p-2">
+								<img
+									src={imageUrl(block.imageId, 'thumb')}
+									alt={block.caption || t.recipes.steps.imageAlt}
+									class="max-h-64 w-full rounded-control object-contain"
 								/>
-								<IconButton
-									icon={ArrowDown}
-									label={t.recipes.steps.moveImageDown}
-									disabled={!canMoveImage(step.blocks, blockIndex, 'down')}
-									onclick={() => (step.blocks = moveImage(step.blocks, blockIndex, 'down'))}
+								<TextField
+									label={t.recipes.steps.caption}
+									optional
+									maxlength={300}
+									bind:value={block.caption}
 								/>
-								<IconButton
-									icon={Trash}
-									label={t.recipes.steps.removeImage}
-									onclick={() => (step.blocks = removeBlock(step.blocks, blockIndex))}
-								/>
-							</div>
-						</figure>
-					{/if}
+								<div class="flex gap-1">
+									<IconButton
+										icon={ArrowUp}
+										label={t.recipes.steps.moveImageUp}
+										disabled={!canMoveImage(step.blocks, blockIndex, 'up')}
+										onclick={(e) =>
+											keepFocusAfter(
+												e.currentTarget,
+												() => (step.blocks = moveImage(step.blocks, blockIndex, 'up'))
+											)}
+									/>
+									<IconButton
+										icon={ArrowDown}
+										label={t.recipes.steps.moveImageDown}
+										disabled={!canMoveImage(step.blocks, blockIndex, 'down')}
+										onclick={(e) =>
+											keepFocusAfter(
+												e.currentTarget,
+												() => (step.blocks = moveImage(step.blocks, blockIndex, 'down'))
+											)}
+									/>
+									<IconButton
+										icon={Trash}
+										label={t.recipes.steps.removeImage}
+										onclick={() => (step.blocks = removeBlock(step.blocks, blockIndex))}
+									/>
+								</div>
+							</figure>
+						{/if}
+					</div>
 				{/each}
 				{@const message = errors[`${path}[${index}]`]}
 				{#if message}
