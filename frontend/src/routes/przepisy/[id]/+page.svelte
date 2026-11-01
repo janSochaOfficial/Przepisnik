@@ -326,7 +326,7 @@
 		{#if recipe.description}<p>{recipe.description}</p>{/if}
 		{#if source}
 			<p class="text-sm text-muted">
-				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- another website, from the recipe's source -->
+				<!-- eslint-disable svelte/no-navigation-without-resolve -- another website, from the recipe's source -->
 				<a
 					href={source.href}
 					target="_blank"
@@ -335,6 +335,7 @@
 				>
 					{t.recipes.transfer.source(source.host)}
 				</a>
+				<!-- eslint-enable svelte/no-navigation-without-resolve -->
 			</p>
 		{/if}
 	</header>
