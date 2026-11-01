@@ -6,7 +6,7 @@
 	import AdminList from './AdminList.svelte';
 	import { PagedList } from './paged-list.svelte';
 
-	/** Użytkownicy: search, the Administrator mark and promoting after a confirmation. There is no way to revoke. */
+	/** The users tab: search, the Administrator mark and promoting after a confirmation. There is no way to revoke. */
 	const labels = t.admin.users;
 
 	const list = new PagedList<AdminUser>((query, signal) =>
