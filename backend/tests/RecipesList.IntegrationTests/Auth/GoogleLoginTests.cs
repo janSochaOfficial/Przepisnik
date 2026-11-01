@@ -158,7 +158,7 @@ public sealed class GoogleLoginTests(ApiFactory factory) : IClassFixture<ApiFact
         using var client = limited.CreateApiClient();
 
         (await client.PostJsonAsync("/api/v1/auth/google", new { idToken = "bad" })).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
-        (await client.GetAsync("/api/v1/auth/config")).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await client.PostJsonAsync("/api/v1/auth/google", new { idToken = "bad" })).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
 
         await ContractAssert.IsProblemAsync(
             await client.PostJsonAsync("/api/v1/auth/google", new { idToken = "bad" }), HttpStatusCode.TooManyRequests, "rate_limited");

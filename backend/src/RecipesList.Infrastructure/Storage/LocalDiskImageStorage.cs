@@ -42,7 +42,7 @@ public sealed class LocalDiskImageStorage : IImageStorage
             buffer.Write(chunk, 0, read);
         }
 
-        var processed = ImagePipeline.Process(buffer.GetBuffer().AsSpan(0, (int)buffer.Length));
+        var processed = await ImagePipeline.ProcessAsync(buffer.GetBuffer().AsMemory(0, (int)buffer.Length), ct);
         var id = Guid.CreateVersion7();
 
         await File.WriteAllBytesAsync(PathOf(id, ImageSize.Full), processed.Full, ct);

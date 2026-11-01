@@ -18,7 +18,10 @@ public static class ImageLimits
     public const int WebpQuality = 82;
 
     /// <summary>Largest accepted source image, in pixels (guards against decompression bombs).</summary>
-    public const long MaxSourcePixels = 100_000_000;
+    public const long MaxSourcePixels = 40_000_000;
+
+    /// <summary>Decodes that may run at the same time, across upload, web import and file import.</summary>
+    public const int MaxConcurrentDecodes = 2;
 
     /// <summary>Uploads older than this and not referenced anywhere are deleted by the cleanup job.</summary>
     public static readonly TimeSpan OrphanGracePeriod = TimeSpan.FromHours(24);

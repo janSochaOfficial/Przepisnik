@@ -301,6 +301,7 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/ProblemDetails' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
   /products/{id}:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -411,6 +412,7 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
   /utensils:
     get:
       tags: [catalog]
@@ -457,6 +459,8 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+
+        '429': { $ref: '#/components/responses/TooManyRequests' }
 
   # ───────────────────────────── 2.1 Custom units ─────────────────────────────
   /units:

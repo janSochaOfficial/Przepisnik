@@ -15,7 +15,30 @@ public static class ImagePipeline
 {
     private const int HeaderLength = 12;
 
-    /// <summary>Processes the upload bytes; throws <see cref="DomainValidationException"/> <c>image.invalid_type</c> for anything but a decodable JPEG, PNG or WebP.</summary>
+    /// <summary>Allows <see cref="ImageLimits.MaxConcurrentDecodes"/> decodes at a time, whichever path they come from.</summary>
+    public static SemaphoreSlim DecodeGate { get; } = new(ImageLimits.MaxConcurrentDecodes, ImageLimits.MaxConcurrentDecodes);
+
+    /// <summary>
+    /// Processes the upload bytes once a decode permit is free (awaited with <paramref name="ct"/>, always released).
+    /// This is the only entry production code uses; it throws the same errors as <see cref="Process"/>.
+    /// </summary>
+    public static async Task<ProcessedImage> ProcessAsync(ReadOnlyMemory<byte> data, CancellationToken ct)
+    {
+        await DecodeGate.WaitAsync(ct);
+        try
+        {
+            return await Task.Run(() => Process(data.Span), CancellationToken.None);
+        }
+        finally
+        {
+            DecodeGate.Release();
+        }
+    }
+
+    /// <summary>
+    /// Processes the upload bytes on the calling thread, without <see cref="DecodeGate"/>; use <see cref="ProcessAsync"/>.
+    /// Throws <see cref="DomainValidationException"/> <c>image.invalid_type</c> for anything but a decodable JPEG, PNG or WebP.
+    /// </summary>
     public static ProcessedImage Process(ReadOnlySpan<byte> data)
     {
         if (data.Length > ImageLimits.MaxUploadBytes)
@@ -28,10 +51,36 @@ public static class ImagePipeline
             throw Invalid();
         }
 
-        using var bitmap = DecodeOriented(data);
-        using var full = ResizeToFit(bitmap, ImageLimits.FullMaxSide);
-        using var thumb = ResizeToFit(full, ImageLimits.ThumbMaxSide);
-        return new ProcessedImage(EncodeWebp(full), full.Width, full.Height, EncodeWebp(thumb));
+        // At most one full-size bitmap is alive at a time: the source is released as soon as the full rendition exists.
+        // ResizeToFit returns its input when nothing needs shrinking, so each bitmap is disposed once, by identity.
+        SKBitmap? source = DecodeOriented(data);
+        SKBitmap? full = null;
+        SKBitmap? thumb = null;
+        try
+        {
+            full = ResizeToFit(source, ImageLimits.FullMaxSide);
+            if (!ReferenceEquals(full, source))
+            {
+                source.Dispose();
+            }
+
+            source = null;
+            thumb = ResizeToFit(full, ImageLimits.ThumbMaxSide);
+            return new ProcessedImage(EncodeWebp(full), full.Width, full.Height, EncodeWebp(thumb));
+        }
+        finally
+        {
+            if (thumb is not null && !ReferenceEquals(thumb, full))
+            {
+                thumb.Dispose();
+            }
+
+            full?.Dispose();
+            if (source is not null && !ReferenceEquals(source, full))
+            {
+                source.Dispose();
+            }
+        }
     }
 
     /// <summary>JPEG (FF D8 FF), PNG (89 'PNG' 0D 0A 1A 0A) or WebP ('RIFF' size 'WEBP').</summary>
@@ -59,17 +108,20 @@ public static class ImagePipeline
         }
 
         var origin = codec.EncodedOrigin;
-        using var decoded = SKBitmap.Decode(codec) ?? throw Invalid();
+        var decoded = SKBitmap.Decode(codec) ?? throw Invalid();
         return ApplyOrigin(decoded, origin);
     }
 
-    // Draws the bitmap upright. EXIF origins 5-8 swap the sides.
+    // Draws the bitmap upright and takes ownership of `source`. EXIF origins 5-8 swap the sides. An upright image is
+    // returned as it is, so no second full-size bitmap exists.
     private static SKBitmap ApplyOrigin(SKBitmap source, SKEncodedOrigin origin)
     {
         if (origin is SKEncodedOrigin.TopLeft or SKEncodedOrigin.Default)
         {
-            return source.Copy();
+            return source;
         }
+
+        using var owned = source;
 
         var swap = origin is SKEncodedOrigin.LeftTop or SKEncodedOrigin.RightTop or SKEncodedOrigin.RightBottom or SKEncodedOrigin.LeftBottom;
         var width = swap ? source.Height : source.Width;
@@ -95,13 +147,13 @@ public static class ImagePipeline
         _ => SKMatrix.Identity,
     };
 
-    // Never upscales.
+    // Never upscales; returns `source` itself when it already fits.
     private static SKBitmap ResizeToFit(SKBitmap source, int maxSide)
     {
         var longest = Math.Max(source.Width, source.Height);
         if (longest <= maxSide)
         {
-            return source.Copy();
+            return source;
         }
 
         var scale = (double)maxSide / longest;

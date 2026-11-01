@@ -2525,6 +2525,7 @@ export interface operations {
 					'application/problem+json': components['schemas']['ProblemDetails'];
 				};
 			};
+			429: components['responses']['TooManyRequests'];
 		};
 	};
 	GetProduct: {
@@ -2672,6 +2673,7 @@ export interface operations {
 			400: components['responses']['BadRequest'];
 			401: components['responses']['Unauthorized'];
 			403: components['responses']['Forbidden'];
+			429: components['responses']['TooManyRequests'];
 		};
 	};
 	SearchUtensils: {
@@ -2735,6 +2737,7 @@ export interface operations {
 			400: components['responses']['BadRequest'];
 			401: components['responses']['Unauthorized'];
 			403: components['responses']['Forbidden'];
+			429: components['responses']['TooManyRequests'];
 		};
 	};
 	SearchUnits: {

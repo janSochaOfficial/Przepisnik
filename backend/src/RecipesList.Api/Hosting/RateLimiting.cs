@@ -12,6 +12,12 @@ internal static class RateLimitPolicies
     /// <summary><c>auth/*</c>: per IP.</summary>
     public const string Auth = "auth";
 
+    /// <summary><c>GET auth/config</c>: per IP, apart from the login limit so the sign-in page can always load.</summary>
+    public const string AuthConfig = "auth-config";
+
+    /// <summary>Creating products, tags and utensils (the shared catalog): per user, on top of the general write limit.</summary>
+    public const string CatalogCreate = "catalog-create";
+
     /// <summary>Image uploads: per user.</summary>
     public const string Images = "images";
 
@@ -25,6 +31,13 @@ internal sealed class RateLimitingOptions
     public const string Section = "RateLimiting";
 
     public int AuthPerMinute { get; set; } = 10;
+
+    public int AuthConfigPerMinute { get; set; } = 60;
+
+    /// <summary>All <c>POST</c>, <c>PUT</c>, <c>PATCH</c> and <c>DELETE</c> under <c>/api/v1</c>, per user (per IP when anonymous).</summary>
+    public int WritesPerMinute { get; set; } = 120;
+
+    public int CatalogCreatePerMinute { get; set; } = 30;
 
     public int ImagesPerMinute { get; set; } = 30;
 
@@ -48,6 +61,15 @@ internal static class RateLimitingSetup
                 await writer.WriteAsync(new ProblemDetailsContext { HttpContext = context.HttpContext, ProblemDetails = problem });
             };
 
+            options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(http =>
+                IsApiWrite(http.Request)
+                    ? FixedWindow($"write:{UserKey(http)}", limits.WritesPerMinute)
+                    : RateLimitPartition.GetNoLimiter("none"));
+
+            options.AddPolicy(RateLimitPolicies.AuthConfig, http =>
+                FixedWindow($"ip:{http.Connection.RemoteIpAddress}", limits.AuthConfigPerMinute));
+            options.AddPolicy(RateLimitPolicies.CatalogCreate, http =>
+                FixedWindow(UserKey(http), limits.CatalogCreatePerMinute));
             options.AddPolicy(RateLimitPolicies.Auth, http =>
                 FixedWindow($"ip:{http.Connection.RemoteIpAddress}", limits.AuthPerMinute));
             options.AddPolicy(RateLimitPolicies.Images, http => FixedWindow(UserKey(http), limits.ImagesPerMinute));
@@ -56,6 +78,11 @@ internal static class RateLimitingSetup
 
         return services;
     }
+
+    private static bool IsApiWrite(HttpRequest request) =>
+        request.Path.StartsWithSegments("/api/v1", StringComparison.OrdinalIgnoreCase)
+        && (HttpMethods.IsPost(request.Method) || HttpMethods.IsPut(request.Method)
+            || HttpMethods.IsPatch(request.Method) || HttpMethods.IsDelete(request.Method));
 
     private static RateLimitPartition<string> FixedWindow(string key, int permitsPerMinute) =>
         RateLimitPartition.GetFixedWindowLimiter(key, _ => new FixedWindowRateLimiterOptions

@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Http.HttpResults;
+using RecipesList.Api.Hosting;
 using RecipesList.Core.Catalog;
 using RecipesList.Infrastructure.Seeding;
 
@@ -46,6 +47,8 @@ internal static class CatalogFeature
             })
             .WithName("CreateProduct")
             .WithSummary("Add a product to the catalog")
+            .RequireRateLimiting(RateLimitPolicies.CatalogCreate)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status409Conflict);
     }
@@ -94,6 +97,8 @@ internal static class CatalogFeature
             })
             .WithName("CreateTag")
             .WithSummary("Create a tag, or return the existing one")
+            .RequireRateLimiting(RateLimitPolicies.CatalogCreate)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
             .ProducesValidationProblem();
     }
 
@@ -112,6 +117,8 @@ internal static class CatalogFeature
             })
             .WithName("CreateUtensil")
             .WithSummary("Create a utensil, or return the existing one")
+            .RequireRateLimiting(RateLimitPolicies.CatalogCreate)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
             .ProducesValidationProblem();
     }
 }
