@@ -50,7 +50,10 @@ export interface paths {
 		};
 		get?: never;
 		put?: never;
-		/** End the session */
+		/**
+		 * End all of the user's sessions
+		 * @description Every cookie issued to this user so far stops working, on every device (PROJECT D-53).
+		 */
 		post: operations['AuthLogout'];
 		delete?: never;
 		options?: never;

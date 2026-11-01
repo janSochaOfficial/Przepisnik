@@ -97,7 +97,8 @@ paths:
     post:
       tags: [auth]
       operationId: AuthLogout
-      summary: End the session
+      summary: End all of the user's sessions
+      description: Every cookie issued to this user so far stops working, on every device (PROJECT D-53).
       security:
         - sessionCookie: []
           csrfHeader: []

@@ -215,6 +215,24 @@ test.describe('the session', () => {
 		await expect(page).toHaveURL(/\/logowanie/);
 		expect(api.calls.map((c) => c.key)).toContain('POST /auth/logout');
 	});
+
+	test('logging out after another device already did shows the login page', async ({ page }) => {
+		const mock = profileMock();
+		let session = true;
+		await mockApi(page, {
+			...mock.handlers,
+			'GET /me': () => (session ? { body: mock.state.me } : problem(401, 'auth.required')),
+			'POST /auth/logout': () => {
+				session = false;
+				return problem(401, 'auth.required');
+			}
+		});
+
+		await page.goto('/profil');
+		await page.getByRole('button', { name: 'Wyloguj się' }).click();
+
+		await expect(page).toHaveURL(/\/logowanie/);
+	});
 });
 
 test.describe('the profile', () => {

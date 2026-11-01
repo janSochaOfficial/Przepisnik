@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using RecipesList.Api.Auth;
 using RecipesList.Core.Common;
@@ -30,6 +31,7 @@ internal static class AuthSetup
                 options.SlidingExpiration = true;
 
                 // The API never redirects; status code pages turn these into ProblemDetails.
+                options.Events.OnValidatePrincipal = ValidateSessionAsync;
                 options.Events.OnRedirectToLogin = context =>
                 {
                     context.Response.StatusCode = StatusCodes.Status401Unauthorized;
@@ -46,6 +48,21 @@ internal static class AuthSetup
         services.AddHttpContextAccessor();
         services.AddScoped<ICurrentUser, HttpCurrentUser>();
         services.AddScoped<OnboardingGateFilter>();
+        services.AddMemoryCache();
+        services.AddSingleton<SessionVersionCache>();
+        services.AddScoped<SessionVersions>();
         return services;
+    }
+
+    /// <summary>An ended session makes the request anonymous and clears the cookie; a protected endpoint then answers 401.</summary>
+    private static async Task ValidateSessionAsync(CookieValidatePrincipalContext context)
+    {
+        var http = context.HttpContext;
+        var sessions = http.RequestServices.GetRequiredService<SessionVersions>();
+        if (context.Principal is null || !await sessions.IsCurrentAsync(context.Principal, http.RequestAborted))
+        {
+            context.RejectPrincipal();
+            await http.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        }
     }
 }

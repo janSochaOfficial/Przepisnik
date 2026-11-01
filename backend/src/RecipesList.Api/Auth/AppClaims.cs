@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -13,6 +14,9 @@ internal static class AppClaims
     /// <summary>"true" once the user has a nickname; lets the onboarding gate skip a database lookup.</summary>
     public const string Onboarded = "rl:onboarded";
 
+    /// <summary>The user's session version when the cookie was issued; a logout raises it, which ends the cookie.</summary>
+    public const string SessionVersion = "rl:sv";
+
     public static ClaimsPrincipal CreatePrincipal(User user)
     {
         ArgumentNullException.ThrowIfNull(user);
@@ -20,6 +24,7 @@ internal static class AppClaims
         {
             new(UserId, user.Id.ToString()),
             new(Onboarded, user.Nickname is null ? "false" : "true"),
+            new(SessionVersion, user.SessionVersion.ToString(CultureInfo.InvariantCulture)),
         };
         return new ClaimsPrincipal(new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme));
     }
