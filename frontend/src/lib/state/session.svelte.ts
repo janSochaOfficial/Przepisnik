@@ -3,7 +3,7 @@
 import { getContext, setContext } from 'svelte';
 import { goto, invalidate } from '$app/navigation';
 import { resolve } from '$app/paths';
-import { createApi, unwrap } from '$lib/api/client';
+import { ApiError, createApi, unwrap } from '$lib/api/client';
 import type { LiquidUnits, Me } from '$lib/domain/types';
 
 type Settings = Me['settings'];
@@ -31,7 +31,12 @@ export class Session {
 	}
 
 	async logout(): Promise<void> {
-		await unwrap(createApi({ onUnauthorized: null }).POST('/auth/logout'));
+		try {
+			await unwrap(createApi({ onUnauthorized: null }).POST('/auth/logout'));
+		} catch (e) {
+			// A 401 means the session has already ended (a logout on another device): the goal is met.
+			if (!(e instanceof ApiError && e.status === 401)) throw e;
+		}
 		this.me = null;
 		await goto(resolve('/logowanie'), { invalidateAll: true });
 	}
