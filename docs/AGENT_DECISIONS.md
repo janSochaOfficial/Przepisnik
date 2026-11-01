@@ -223,6 +223,11 @@ The spec was silent on these points, so each agent picked a behaviour and the co
 - Every integration test response is checked for leaked emails (`EmailLeakGuard`).
 - Npgsql's Kerberos probe is disabled in the container connection string (`GSS Encryption Mode=Disable`).
 
+### 5.12 Sessions (X3)
+- A 401 from logout counts as logged out, so a device already ended elsewhere reaches the login page.
+- A database failure during the session check is an error, not anonymous access.
+- A deleted user's cookie can work for up to 30 seconds. No endpoint deletes users today; a future one must call `SessionVersions.RevokeAllAsync`.
+
 ---
 
 ## 7. Coordinator decisions (merging and process)

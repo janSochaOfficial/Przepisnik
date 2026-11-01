@@ -1003,6 +1003,12 @@ namespace RecipesList.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(30)")
                         .HasColumnName("normalized_nickname");
 
+                    b.Property<int>("SessionVersion")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("session_version");
+
                     b.HasKey("Id")
                         .HasName("pk_users");
 
