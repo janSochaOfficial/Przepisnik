@@ -53,8 +53,8 @@ Order: A1 and T2 first, then E2, S3, F7, P2, and W1 last (it touches the editor 
 | Task | Slot | State | Branch | Notes |
 |---|---|---|---|---|
 | A1 | 1 | running | task/A1-admin-panel | opus/medium: authorization, a model change |
-| T2 | 2 | running | task/T2-tag-rows | haiku/medium: small UI, tricky row measuring |
-| E2 | 3 | todo | task/E2-reorder-animation | haiku/low: one pattern |
+| T2 | 2 | merged | task/T2-tag-rows | haiku/medium: small UI, tricky row measuring. merged 2026-11-01, no model or contract changes. Agent gate never green (Playwright timeouts in unrelated specs, each run different). Full verify on main: 370 unit, 421 integration, 648 vitest, 344 of 348 playwright (2 skipped, 2 mobile `recipe-view` timeouts at load ~10); that spec rerun green (24) after raising the limits. **`test(infra)`**: Playwright test timeout 60 s, web server 300 s. Accepted: chips stay rendered, `inert` and clipped (measuring needs them); front-loading also on resize; more selected tags than fit stay reachable through Pokaż więcej |
+| E2 | 3 | running | task/E2-reorder-animation | haiku/low: one pattern |
 | S3 | 4 | todo | task/S3-shopping-delete | haiku/low: small UI, existing endpoint |
 | F7 | 5 | todo | task/F7-fridge-multiple | sonnet/low: small additive endpoint |
 | P2 | 6 | todo | task/P2-recipe-pdf | sonnet/medium: new library, must mirror screen state |
