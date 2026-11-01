@@ -43,7 +43,13 @@ export const fridge = {
 		productRequired: 'Wybierz produkt z listy.',
 		packageRequired: 'Podaj, ile jest w opakowaniu.',
 		submit: 'Dodaj do lodówki',
-		added: 'Dodano do lodówki.'
+		added: 'Dodano do lodówki.',
+		countLabel: 'Liczba opakowań',
+		countHint: 'Tyle samych opakowań naraz, od 1 do 50.',
+		countInvalid: 'Podaj liczbę całkowitą od 1 do 50.',
+		/** "Dodano 3 opakowania" (PROJECT §5.5: few / many). */
+		addedMany: (n: number, form: 'few' | 'many') =>
+			`Dodano ${n} ${form === 'few' ? 'opakowania' : 'opakowań'}.`
 	},
 
 	edit: {

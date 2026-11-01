@@ -975,6 +975,25 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/fridges/{id}/items/bulk': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				id: components['parameters']['Id'];
+			};
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Add several identical packages to a fridge */
+		post: operations['CreateFridgeItemsBulk'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/fridges/{id}/items/{itemId}': {
 		parameters: {
 			query?: never;
@@ -1820,6 +1839,10 @@ export interface components {
 			packageAmount: number;
 			remainingPercent: number;
 			note?: string | null;
+		};
+		FridgeItemBulkWrite: {
+			item: components['schemas']['FridgeItemWrite'];
+			count: number;
 		};
 		FridgeItemUpdate: components['schemas']['FridgeItemWrite'] & {
 			version: components['schemas']['Version'];
@@ -3930,6 +3953,36 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['FridgeItem'];
+				};
+			};
+			400: components['responses']['BadRequest'];
+			401: components['responses']['Unauthorized'];
+			403: components['responses']['Forbidden'];
+			404: components['responses']['NotFound'];
+		};
+	};
+	CreateFridgeItemsBulk: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				id: components['parameters']['Id'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['FridgeItemBulkWrite'];
+			};
+		};
+		responses: {
+			/** @description Created (no Location header, there are several resources). */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['FridgeItem'][];
 				};
 			};
 			400: components['responses']['BadRequest'];

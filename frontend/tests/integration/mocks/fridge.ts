@@ -108,6 +108,22 @@ export function fridgeHandlers(
 			items = [...items, created];
 			return { status: 201, body: created };
 		},
+		'POST /fridges/:id/items/bulk': (ctx) => {
+			const { item: w, count } = ctx.json as { item: Schemas['FridgeItemWrite']; count: number };
+			const product =
+				[cream, flour, milk, cardamom, eggs].find((p) => p.id === w.productId) ?? flour;
+			const created = Array.from({ length: count }, () =>
+				item(
+					`00000000-0000-7000-8000-0000000d0${next++}`,
+					product,
+					w.packageAmount,
+					w.remainingPercent,
+					{ note: w.note ?? null }
+				)
+			);
+			items = [...items, ...created];
+			return { status: 201, body: created };
+		},
 		'PUT /fridges/:id/items/:itemId': (ctx) => {
 			const w = ctx.json as Schemas['FridgeItemWrite'] & { version: number };
 			if (w.remainingPercent === 0) {
