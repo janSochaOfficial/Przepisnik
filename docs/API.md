@@ -59,6 +59,14 @@ type TagRef = { id: Uuid; name: string; isSystem: boolean };
 type UtensilRef = { id: Uuid; name: string };
 ```
 
+**Input limits (PROJECT D-51).** They apply to every write path (fridge items single, bulk and update; shopping items; recipe and variant ingredients; custom units; product `gramsPerMl`, `gramsPerPiece`, `defaultPackageAmount`; file import; web import) and are checked before anything is saved:
+
+- An entered amount is at most **1 000 000** in the unit it was entered in: `Quantity.value`, `packageAmount`, a shopping `amount`. The limit itself is accepted. Above it: 400 `validation.failed` with the field error `too_large` (on `…quantity.value` for a quantity, on the field itself otherwise). Base amounts computed from a quantity are not entered, so they may be larger (1 000 000 kg is 1 000 000 000 g). A deduction line (base units) is at most 10^15; a custom unit's `amount` (base units) is at most 10^15.
+- A shopping-list add whose merged total would pass the limit does not fail and does not clamp: the new amount stays a separate entry.
+- `page` is 1 to 1 000 000 and `pageSize` is 1 to 100 (every paged endpoint in this document), otherwise 400 `validation.failed` with `out_of_range` on that field. A page with no rows is a normal empty page.
+- Control characters (U+0000 to U+001F and U+007F) are refused in any JSON property name or string, in any query-string key or value and in the path: 400 `request.invalid`. Tab, LF and CR are allowed inside JSON strings only. This includes recipe export files sent to the import endpoints.
+- Rows stored before the limits existed may be larger. They are still listed (`remainingAmount` is the exact product) and can be edited down or deleted.
+
 ## 1. Auth and current user
 
 | Method | Path | Body | Response | Errors |
