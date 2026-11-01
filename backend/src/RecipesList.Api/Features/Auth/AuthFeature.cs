@@ -67,7 +67,7 @@ internal static class AuthFeature
 
         api.MapPost("/auth/logout", LogoutAsync)
             .WithName("AuthLogout")
-            .WithSummary("End the session")
+            .WithSummary("End all of the user's sessions")
             .AllowWithoutNickname()
             .RequireRateLimiting(RateLimitPolicies.Auth)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
@@ -132,9 +132,13 @@ internal static class AuthFeature
         return TypedResults.Ok(MeResponse.From(user));
     }
 
-    private static async Task<NoContent> LogoutAsync(HttpContext http, CancellationToken ct)
+    private static async Task<NoContent> LogoutAsync(
+        HttpContext http,
+        ICurrentUser currentUser,
+        SessionVersions sessions,
+        CancellationToken ct)
     {
-        ct.ThrowIfCancellationRequested();
+        await sessions.RevokeAllAsync(currentUser.Id, ct);
         await http.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         return TypedResults.NoContent();
     }

@@ -40,5 +40,8 @@ public sealed class User
 
     public Fridge? DefaultFridge { get; set; }
 
+    /// <summary>Carried by the session cookie; raising it ends all of the user's sessions (PROJECT D-53).</summary>
+    public int SessionVersion { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
 }

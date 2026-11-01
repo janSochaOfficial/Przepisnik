@@ -16,6 +16,7 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
         b.Property(x => x.NormalizedNickname).HasMaxLength(30);
         b.HasIndex(x => x.NormalizedNickname).IsUnique();
         b.Property(x => x.AvatarUrl).HasMaxLength(2048);
+        b.Property(x => x.SessionVersion).HasDefaultValue(0);
 
         b.HasOne(x => x.DefaultFridge)
             .WithMany()
