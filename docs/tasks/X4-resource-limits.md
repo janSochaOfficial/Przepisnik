@@ -27,3 +27,35 @@ Fix audit findings S3, S4 and S5 ([AUDIT.md](../AUDIT.md)). PROJECT D-54 sets th
 - At most 2 concurrent decodes (unit test with a gate).
 - Limits: 429 past each policy; separate partitions per user; `/auth/config` doesn't use up login attempts; logout works with the login limit exhausted.
 - `scripts/verify.sh --agent` is green.
+
+## Report
+
+### Summary
+- S3: `ImageLimits.MaxSourcePixels` is now 40 million, checked from the codec header before any bitmap exists (a header-only PNG claiming 10000x10000 is refused as `image.invalid_type`). `ImagePipeline.ProcessAsync` waits on one static `DecodeGate` (`SemaphoreSlim`, 2 permits, `ImageLimits.MaxConcurrentDecodes`) with the request token and always releases it; `LocalDiskImageStorage.SaveAsync` uses it, and upload, web import and file import all go through that. Memory: the upright image is no longer copied after decoding, `ResizeToFit` returns its input when nothing shrinks, rotated images dispose the decoded bitmap right after drawing, and the source is disposed once the full rendition exists, so only one full-size bitmap is alive at a time.
+- S4: a global partitioned limiter in `RateLimiting.cs` counts `POST`/`PUT`/`PATCH`/`DELETE` under `/api/v1`: 120/min per user (per IP when anonymous), `WritesPerMinute`. Creating products, tags and utensils also has a `catalog-create` policy, 30/min per user (`CatalogCreatePerMinute`). Existing policies are unchanged. The integration host raises all new limits; new tests set them low.
+- S5: `GET /auth/config` has its own `auth-config` policy (60/min per IP, `AuthConfigPerMinute`). Logout no longer has the login policy (only the write limit applies). Login stays at 10/min per IP.
+- Frontend: `429` already maps to `rate_limited` in `client.ts`, with a Polish message in `i18n/pl/errors.ts`; no change needed.
+- Docs: TECHNICAL §3.5 and §3.7, API.md (rate limit note), openapi.yaml (429 on the three catalog creates), `schema.d.ts` regenerated.
+
+### Deviations
+- `ImagePipeline.Process` (sync, ungated) stays public because the existing pipeline tests call it; production code only uses `ProcessAsync`. `DecodeGate` is public so tests can hold its permits.
+- An image above the pixel limit returns `400 image.invalid_type` as before (no new code).
+- The decode runs on a thread-pool thread (`Task.Run`) after the permit is taken.
+- The existing `AuthEndpoints_OverTheLimit_Return429RateLimited` test used `/auth/config` as its second counted call; it now uses a login call, because config has its own policy.
+- Write-limit 429s are documented once in API.md and in openapi.yaml only for the catalog creates (the endpoints with a dedicated limit), not on every write operation.
+
+### Model changes
+None.
+
+### Contract changes
+429 added to `CreateProduct`, `CreateTag`, `CreateUtensil` in openapi.yaml; API.md note on rate limits and the pixel cap.
+
+### Dependencies added
+None.
+
+### Requests for other tasks
+None.
+
+### Follow-ups
+- Storage quota per user (explicitly out of scope).
+- The fixed-window limiter allows a burst of up to 2x the limit across a window boundary; acceptable for these limits.
