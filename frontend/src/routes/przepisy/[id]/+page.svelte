@@ -163,6 +163,43 @@
 		void goto(resolve('/przepisy/[id]/warianty/nowy', { id: recipe.id }), { state });
 	}
 
+	let pdfBusy = $state(false);
+
+	/** Downloads what is shown right now as a PDF (PROJECT §4.9); the PDF library loads on first use. */
+	async function downloadPdf() {
+		menuOpen = false;
+		if (pdfBusy) return;
+		pdfBusy = true;
+		try {
+			const { downloadRecipePdf } = await import('$lib/pdf/render');
+			await downloadRecipePdf({
+				title: recipe.title,
+				description: recipe.description,
+				variant: { name: activeName, isBase: !match.isCustomMix && match.bestVariantId === 'base' },
+				coverUrl: recipe.coverImage?.url ?? null,
+				prepMinutes: active.prepMinutes,
+				cookMinutes: active.cookMinutes,
+				servings: selection.shownServings,
+				scalingNote:
+					selection.scaling && selection.factor !== 1 && anchor
+						? labels.scaling.banner(formatNumberPl(selection.factor, 2), anchor)
+						: null,
+				utensils: active.utensils.map((u) => u.name),
+				factor: selection.factor,
+				liquidUnits: selection.liquidUnits,
+				rows: selection.rows
+					.filter((r) => r.ingredient || r.isBase)
+					.map((r) => ({ ingredient: r.ingredient, label: r.slot.label })),
+				prepSteps: active.prepSteps,
+				instructionSteps: active.instructionSteps
+			});
+		} catch {
+			toast.error(labels.pdf.failed);
+		} finally {
+			pdfBusy = false;
+		}
+	}
+
 	async function exportIt() {
 		menuOpen = false;
 		try {
