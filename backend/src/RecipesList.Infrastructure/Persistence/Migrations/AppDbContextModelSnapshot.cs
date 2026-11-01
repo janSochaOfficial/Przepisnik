@@ -539,6 +539,12 @@ namespace RecipesList.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(2000)")
                         .HasColumnName("description");
 
+                    b.Property<bool>("ImportLocked")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("import_locked");
+
                     b.Property<bool>("IsArchived")
                         .HasColumnType("boolean")
                         .HasColumnName("is_archived");
@@ -556,6 +562,10 @@ namespace RecipesList.Infrastructure.Persistence.Migrations
                     b.Property<int?>("Servings")
                         .HasColumnType("integer")
                         .HasColumnName("servings");
+
+                    b.Property<string>("SourceUrl")
+                        .HasColumnType("text")
+                        .HasColumnName("source_url");
 
                     b.Property<string>("Title")
                         .IsRequired()
