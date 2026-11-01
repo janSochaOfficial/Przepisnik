@@ -1,5 +1,5 @@
-using RecipesList.Api.Hosting;
 using Microsoft.AspNetCore.Http.HttpResults;
+using RecipesList.Api.Hosting;
 using RecipesList.Core.Catalog;
 using RecipesList.Infrastructure.Seeding;
 
