@@ -13,6 +13,9 @@ public interface IFridgeItemService
     /// <summary>Adds a package (remaining percent &gt; 0).</summary>
     Task<FridgeItemModel> CreateAsync(Guid fridgeId, FridgeItemInput input, CancellationToken ct);
 
+    /// <summary>Adds <paramref name="count"/> (1–50) identical packages in one save (D-49).</summary>
+    Task<IReadOnlyList<FridgeItemModel>> CreateManyAsync(Guid fridgeId, FridgeItemInput input, int count, CancellationToken ct);
+
     /// <summary>Edits an item; returns null when <c>remainingPercent</c> is 0 and the item was removed.</summary>
     Task<FridgeItemModel?> UpdateAsync(Guid fridgeId, Guid itemId, FridgeItemInput input, uint version, CancellationToken ct);
 
@@ -25,6 +28,7 @@ public sealed class FridgeItemService(IAppDbContext db, ICurrentUser currentUser
     : IFridgeItemService
 {
     public const int MaxNoteLength = 300;
+    public const int MaxBulkCount = 50;
 
     /// <inheritdoc />
     public async Task<IReadOnlyList<FridgeItemModel>> ListAsync(Guid fridgeId, CancellationToken ct)
@@ -56,6 +60,38 @@ public sealed class FridgeItemService(IAppDbContext db, ICurrentUser currentUser
         db.FridgeItems.Add(item);
         await db.SaveChangesAsync(ct);
         return await GetAsync(item.Id, ct);
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<FridgeItemModel>> CreateManyAsync(Guid fridgeId, FridgeItemInput input, int count, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        await access.RequireMemberAsync(fridgeId, ct);
+        if (count is < 1 or > MaxBulkCount)
+        {
+            var errors = new ValidationErrors();
+            errors.Add("count", "out_of_range");
+            errors.ThrowIfAny();
+        }
+
+        var percent = await ValidateAsync(input, allowZero: false, ct);
+        var now = time.GetUtcNow();
+        var items = Enumerable.Range(0, count).Select(_ => new FridgeItem
+        {
+            FridgeId = fridgeId,
+            ProductId = input.ProductId,
+            PackageAmount = input.PackageAmount,
+            RemainingPercent = percent,
+            Note = NormalizeNote(input.Note),
+            AddedById = currentUser.Id,
+            CreatedAt = now,
+            UpdatedAt = now,
+        }).ToList();
+        db.FridgeItems.AddRange(items);
+        await db.SaveChangesAsync(ct);
+        var ids = items.Select(i => i.Id).ToList();
+        var models = await FridgeItemQueries.Project(db, db.FridgeItems.Where(i => ids.Contains(i.Id))).ToListAsync(ct);
+        return FridgeItemQueries.Order(models);
     }
 
     /// <inheritdoc />

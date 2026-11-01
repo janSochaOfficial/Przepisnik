@@ -1453,6 +1453,33 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+  /fridges/{id}/items/bulk:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [fridges]
+      operationId: CreateFridgeItemsBulk
+      summary: Add several identical packages to a fridge
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FridgeItemBulkWrite' }
+      responses:
+        '201':
+          description: Created (no Location header, there are several resources).
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/FridgeItem' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /fridges/{id}/items/{itemId}:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -2898,6 +2925,12 @@ components:
         packageAmount: { type: number, exclusiveMinimum: 0 }
         remainingPercent: { type: number, minimum: 0, maximum: 100 }
         note: { type: [string, 'null'], maxLength: 300 }
+    FridgeItemBulkWrite:
+      type: object
+      required: [item, count]
+      properties:
+        item: { $ref: '#/components/schemas/FridgeItemWrite' }
+        count: { type: integer, minimum: 1, maximum: 50 }
     FridgeItemUpdate:
       allOf:
         - $ref: '#/components/schemas/FridgeItemWrite'

@@ -114,6 +114,15 @@ internal record FridgeItemWriteRequest
     public FridgeItemInput ToInput() => new(ProductId, PackageAmount, RemainingPercent, Note);
 }
 
+/// <summary>Body of <c>POST /fridges/{id}/items/bulk</c>; <c>count</c> is range-checked by the service (400 with a field error).</summary>
+internal sealed record FridgeItemBulkRequest
+{
+    [Required]
+    public required FridgeItemWriteRequest Item { get; init; }
+
+    public required int Count { get; init; }
+}
+
 /// <summary>Body of <c>PUT /fridges/{id}/items/{itemId}</c>: the write shape plus the version last read.</summary>
 internal sealed record FridgeItemUpdateRequest : FridgeItemWriteRequest
 {

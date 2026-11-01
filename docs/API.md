@@ -374,6 +374,7 @@ type FavoriteItem =
 | DELETE | `/fridges/{id}/members/{userId}` | — | `204` (owner removes anyone except self; member removes self) | 403, 400 `fridge.owner_cannot_leave` |
 | GET | `/fridges/{id}/items` | — | `200 FridgeItem[]` | 404 |
 | POST | `/fridges/{id}/items` | `FridgeItemWrite` | `201 FridgeItem` | 404 |
+| POST | `/fridges/{id}/items/bulk` | `{ item: FridgeItemWrite; count: number }` (`count` 1–50) | `201 FridgeItem[]` (no `Location`; one save, all or nothing) | 404, 400 `validation.failed` |
 | PUT | `/fridges/{id}/items/{itemId}` | `FridgeItemWrite & { version }` | `200 FridgeItem` | 409 |
 | DELETE | `/fridges/{id}/items/{itemId}` | — | `204` | |
 
