@@ -251,9 +251,7 @@ test.describe('scaling', () => {
 });
 
 test.describe('selection memory', () => {
-	test('saves the final picks and restores picks and scaling on reload', async ({
-		page
-	}) => {
+	test('saves the final picks and restores picks and scaling on reload', async ({ page }) => {
 		const memory = selectionMemory();
 		const api = await mockApi(page, { ...base, ...memory.handlers });
 		await page.goto(url);
