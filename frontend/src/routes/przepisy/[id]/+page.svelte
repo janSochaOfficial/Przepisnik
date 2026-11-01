@@ -271,6 +271,14 @@
 						onclick={exportIt}>{labels.menu.export}</button
 					>
 				</li>
+				<li>
+					<button
+						type="button"
+						class={buttonClass('ghost', 'md') + ' w-full justify-start'}
+						disabled={pdfBusy}
+						onclick={downloadPdf}>{labels.menu.pdf}</button
+					>
+				</li>
 				{#if isAuthor}
 					<li>
 						<button
