@@ -10,7 +10,7 @@
 
 	/**
 	 * Changes the amount (a value and its unit; the clear action removes it) of a product entry or the
-	 * text of a free-text entry. Changing the unit converts the value. "Usuń z listy" removes the entry
+	 * text of a free-text entry. Changing the unit converts the value. The remove action deletes the entry
 	 * whether or not it is checked. Saving and removing never run at the same time. Mount only while open.
 	 */
 	type Props = {
