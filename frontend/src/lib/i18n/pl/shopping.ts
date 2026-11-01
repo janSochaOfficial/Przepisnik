@@ -21,6 +21,8 @@ export const shopping = {
 	amountLabel: 'Ilość',
 	unitLabel: 'Jednostka',
 	clearAmount: 'Usuń ilość',
+	removeItem: 'Usuń z listy',
+	itemRemoved: 'Usunięto z listy.',
 	textLabel: 'Pozycja',
 	textPlaceholder: 'np. papier do pieczenia',
 	productRequired: 'Wybierz produkt z listy.',

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { ApiError } from '$lib/api/client';
+	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import { Button, Dialog, ErrorMessage, NumberField, TextField } from '$lib/components/ui';
 	import UnitSelect from '$lib/components/units/UnitSelect.svelte';
 	import type { Quantity, ShoppingListItem } from '$lib/domain/types';
@@ -9,7 +10,8 @@
 
 	/**
 	 * Changes the amount (a value and its unit; the clear action removes it) of a product entry or the
-	 * text of a free-text entry. Changing the unit converts the value. Mount only while open.
+	 * text of a free-text entry. Changing the unit converts the value. "Usuń z listy" removes the entry
+	 * whether or not it is checked. Saving and removing never run at the same time. Mount only while open.
 	 */
 	type Props = {
 		open?: boolean;
@@ -19,9 +21,10 @@
 			clearAmount?: boolean;
 			text?: string;
 		}) => Promise<void>;
+		onRemove: () => Promise<void>;
 	};
 
-	let { open = $bindable(false), item, onSave }: Props = $props();
+	let { open = $bindable(false), item, onSave, onRemove }: Props = $props();
 
 	const labels = t.shopping;
 	const initial = untrack(() => draftOf(item));
@@ -69,9 +72,23 @@
 		}
 	}
 
+	async function remove() {
+		if (saving) return;
+		saving = true;
+		error = null;
+		try {
+			await onRemove();
+			open = false;
+		} catch (e) {
+			error = e instanceof ApiError ? e : new ApiError(0, 'server.error');
+		} finally {
+			saving = false;
+		}
+	}
+
 	function submit(event: SubmitEvent) {
 		event.preventDefault();
-		if (!valid) return;
+		if (!valid || saving) return;
 		void save(item.product ? { quantity: quantity! } : { text: text.trim() });
 	}
 </script>
@@ -95,6 +112,7 @@
 					variant="ghost"
 					class="self-start"
 					loading={saving}
+					disabled={saving}
 					onclick={() => save({ clearAmount: true })}
 				>
 					{labels.clearAmount}
@@ -103,10 +121,15 @@
 		{:else}
 			<TextField label={labels.textLabel} bind:value={text} maxlength={200} />
 		{/if}
+		<div class="border-t border-line pt-4">
+			<Button variant="danger" icon={Trash2} loading={saving} disabled={saving} onclick={remove}>
+				{labels.removeItem}
+			</Button>
+		</div>
 	</form>
 	{#snippet footer()}
 		<Button variant="ghost" onclick={() => (open = false)}>{t.common.actions.cancel}</Button>
-		<Button type="submit" form="edit-shopping-form" loading={saving} disabled={!valid}>
+		<Button type="submit" form="edit-shopping-form" loading={saving} disabled={!valid || saving}>
 			{t.common.actions.save}
 		</Button>
 	{/snippet}
